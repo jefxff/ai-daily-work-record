@@ -32,7 +32,7 @@ from .services.common import _is_ajax, _log
 from .services.import_export import (
     _ARCHIVE_COLS, _ARCHIVE_MATCH_HEADER, _archive_book_bytes,
     _classify_archive_rows, _parse_excel_sheets, _read_import_rows,
-    _upsert_archive_row, _validate_archive_row, _xlsx_response,
+    _sheet_safe_name, _upsert_archive_row, _validate_archive_row, _xlsx_response,
 )
 
 
@@ -390,6 +390,20 @@ def ledger_delete(request, pk):
 
 # ---------- 台账档案导入 / 导出（按台账维度：导出 → Excel 修改 → 导入更新 闭环） ----------
 
+def _ledger_for_sheet_name(name):
+    """工作表名 → 已存在的台账（找不到返回 None）。
+
+    导出时台账名会被转义成合法工作表名（「技术开发/服务合同」→「技术开发／服务合同」），
+    回导时必须按同一规则反查，否则会被当成新台账重复创建、原台账一条也更新不到。
+    """
+    lg = Ledger.objects.filter(name=name).first()
+    if lg is not None:
+        return lg
+    for cand in Ledger.objects.all():
+        if _sheet_safe_name(cand.name) == name:
+            return cand
+    return None
+
 @perm_required("archive", "read")
 @guarded_export
 def ledger_export(request, pk):
@@ -572,7 +586,6 @@ def ledger_batch_import(request):
             messages.error(request, f"以下工作表缺少「{_ARCHIVE_MATCH_HEADER}」列：{'、'.join(bad)[:100]}")
             return redirect("archive:ledger_batch_import")
 
-        existing_ledger_names = set(Ledger.objects.values_list("name", flat=True))
         all_rows = {}
         sheet_notes = []
         preview = []
@@ -581,8 +594,11 @@ def ledger_batch_import(request):
         total = 0
         for name, data in sheets.items():
             rows = data["rows"]
+            # 工作表名可能是导出时转义过的台账名（含 / 等字符），按原台账归属
+            target_lg = _ledger_for_sheet_name(name)
+            target_name = target_lg.name if target_lg else name
             for r in rows:
-                r["所属台账"] = name  # 归属以工作表名为准
+                r["所属台账"] = target_name  # 归属以工作表名（还原后的台账名）为准
             keys, created_n, updated_n, existing = _classify_archive_rows(rows)
             grand_created += created_n
             grand_updated += updated_n
@@ -590,7 +606,7 @@ def ledger_batch_import(request):
             all_rows[name] = rows
             sheet_notes.append({
                 "name": name,
-                "note": "新建台账" if name not in existing_ledger_names else "已有台账",
+                "note": "新建台账" if target_lg is None else "已有台账",
                 "created": created_n, "updated": updated_n,
             })
             for i, row in enumerate(rows, start=2):
@@ -625,7 +641,7 @@ def ledger_batch_import(request):
         errors = []
         skipped_cells = []
         for name, rows in all_rows.items():
-            lg, _ = Ledger.objects.get_or_create(name=name[:200])
+            lg = _ledger_for_sheet_name(name) or Ledger.objects.create(name=name[:200])
             for i, row in enumerate(rows, start=2):
                 key_raw = str(row.get(_ARCHIVE_MATCH_HEADER, "") or "").strip()
                 try:

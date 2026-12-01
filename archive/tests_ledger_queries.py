@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import Archive, BorrowRecord, Ledger
+from notifications import metrics as request_metrics
 
 LEDGER_COUNT = 8
 ARCHIVES_PER_LEDGER = 6
@@ -51,6 +52,11 @@ class OverviewQueryCountTests(TestCase):
 
     def setUp(self):
         self.client.force_login(self.user)
+        # 请求性能指标是进程级内存缓冲（notifications.metrics），跨测试累积后会在
+        # 本用例的 CaptureQueriesContext 窗口内触发 flush()，把一条
+        # INSERT INTO notifications_requestmetric 算进「总览页 SQL 条数」，
+        # 造成与用例顺序相关的偶发失败。这里先清空缓冲，保证只统计页面自身查询。
+        request_metrics.reset()
 
     def test_overview_query_count_is_bounded(self):
         with CaptureQueriesContext(connection) as ctx:

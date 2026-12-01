@@ -636,6 +636,26 @@ def _export_response(spec, include_header_only=False):
 
 # ---------- 台账档案导入 / 导出（按台账维度）引擎 ----------
 
+# Excel 工作表名的非法字符 → 全角等价字符。
+# 台账名来自 Excel 文件名，含 "/" 等字符完全合法（如「技术开发/服务合同」），
+# 但 openpyxl 会以 "Invalid character / found in sheet title" 直接抛 ValueError，
+# 导致整个导出 500。这里换成视觉一致的全角字符，既不截断也不丢语义。
+_SHEET_TITLE_MAP = str.maketrans({
+    "\\": "＼", "*": "＊", "?": "？", ":": "：", "/": "／", "[": "［", "]": "］",
+})
+
+
+def _sheet_safe_name(name, fallback="档案"):
+    """把台账名转成合法的 Excel 工作表名（≤31 字符、无 [ ] : * ? / \\）。
+
+    不做有损截断之外的处理：非法字符替换为同形全角字符，可读性保持不变。
+    """
+    title = str(name or "").translate(_SHEET_TITLE_MAP)
+    # Excel 不允许工作表名以单引号开头或结尾（openpyxl 不校验，但 Excel 打开会提示修复）
+    title = title.strip("'").strip()
+    return (title or fallback)[:31]
+
+
 def _archive_book_bytes(sheets):
     """sheets: [(工作表名, 档案列表)] → xlsx 二进制。列结构与档案导出一致（一个台账一个工作表）。"""
     from openpyxl import Workbook
@@ -643,7 +663,7 @@ def _archive_book_bytes(sheets):
     wb = Workbook()
     wb.remove(wb.active)
     for name, archives in sheets:
-        ws = wb.create_sheet(title=(name or "档案")[:31])
+        ws = wb.create_sheet(title=_sheet_safe_name(name))
         ws.append([c[0] for c in _ARCHIVE_COLS])
         for cell in ws[1]:
             cell.font = Font(bold=True)

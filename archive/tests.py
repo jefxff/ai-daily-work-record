@@ -620,6 +620,42 @@ class LedgerImportExportTests(TestCase):
         resp = self.client.post(reverse("archive:ledger_batch_export"), {})
         self.assertEqual(resp.status_code, 302)
 
+    def test_ledger_name_with_slash_export_and_reimport(self):
+        """台账名含 Excel 工作表非法字符（如「技术开发/服务合同」）时导出不再 500。
+
+        回归来源：openpyxl 对工作表名里的 / \\ * ? : [ ] 直接抛
+        ValueError: Invalid character / found in sheet title，整个导出 500。
+        同时验证「导出 → 改 → 批量导入」仍能按同一转义规则反查回原台账，
+        不会把「技术开发／服务合同」当成新台账重复创建。
+        """
+        import io
+
+        from openpyxl import load_workbook
+
+        lg = Ledger.objects.create(name="技术开发/服务合同")
+        Archive.objects.create(code="L900", name="开发合同", ledger=lg, creator=self.user)
+
+        resp = self.client.get(reverse("archive:ledger_export", args=[lg.pk]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("spreadsheetml", resp["Content-Type"])
+        wb = load_workbook(io.BytesIO(resp.content))
+        self.assertEqual(wb.sheetnames, ["技术开发／服务合同"])
+        rows = list(wb.active.iter_rows(values_only=True))
+        self.assertEqual(rows[1][0], "L900")
+
+        # 用导出的文件原样回导：应更新到原台账，不新建台账
+        headers = [str(h) for h in rows[0]]
+        data = [list(r) for r in rows[1:]]
+        data[0][headers.index("名称")] = "开发合同（改）"
+        url = reverse("archive:ledger_batch_import")
+        self._upload_file(url, self._multi_sheet_xlsx([("技术开发／服务合同", data)]))
+        resp = self.client.post(url, {"step": "commit"})
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(Ledger.objects.filter(name__contains="技术开发").count(), 1)
+        arc = Archive.objects.get(code="L900")
+        self.assertEqual(arc.name, "开发合同（改）")
+        self.assertEqual(arc.ledger_id, lg.pk)
+
     def test_batch_import_multi_sheet(self):
         """多工作表导入：已有台账更新 + 新台账自动创建。"""
         sheets = [
