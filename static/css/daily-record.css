@@ -1018,6 +1018,9 @@
 /* 4.6 视图面板：hidden 必须压过 board/calendar 自己的 display */
 .dr-view-pane[hidden] { display: none !important; }
 
+/* 分页条只属于列表：切到看板 / 日历整条隐掉，卡片和网格没有「页」 */
+.dr-pager[hidden] { display: none !important; }
+
 .dr-view-note {
     margin: var(--sp-3) 0 0;
     font-size: var(--fs-xs);
@@ -1084,6 +1087,37 @@
     flex-direction: column;
     gap: var(--sp-2);
     padding: var(--sp-2);
+}
+
+/* 展开后列体限高、内部滚动：一列两百张不该把另外四列甩出屏幕；
+   收起状态（默认 20 张）不设限高，让列随内容自然长。 */
+.dr-board__body.is-expanded {
+    max-height: 60vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* 列底的展开 / 收起：虚线小按钮，不能和空白列底边混成一片 */
+.dr-board__more {
+    margin: 0 var(--sp-2) var(--sp-2);
+    padding: 5px 0;
+    border: 1px dashed var(--c-border-strong);
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--c-text-secondary);
+    font-size: var(--fs-xs);
+    line-height: 16px;
+    cursor: pointer;
+}
+
+.dr-board__more:hover {
+    border-color: var(--c-primary);
+    color: var(--c-primary);
+}
+
+.dr-board__more:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 1px;
 }
 
 .dr-board__empty {
@@ -1236,6 +1270,22 @@
     color: var(--c-text-tertiary);
 }
 
+/* 条目容器：收起时 3 条，展开后在本格内滚动。
+   限高而不是让格子无限长——一个十几条的日期不该把整月网格拉开成两屏。 */
+.dr-cal__chips {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dr-cal__chips.is-expanded {
+    max-height: 232px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+}
+
 .dr-cal__cell.is-today { background: var(--c-primary-subtle); }
 .dr-cal__cell.is-today .dr-cal__day { color: var(--c-primary); font-weight: 600; }
 
@@ -1243,6 +1293,9 @@
     display: flex;
     align-items: center;
     gap: 3px;
+    /* 不收不缩：条目自己 overflow:hidden，会被 flex-shrink 压成几条细线，
+       展开后必须保证每条保持 18px 行高，超出部分交给容器滚动 */
+    flex: 0 0 auto;
     padding: 1px 4px;
     border-left: 2px solid var(--c-border-strong);
     background: var(--c-surface-sunken);
@@ -1265,12 +1318,32 @@
 .dr-cal__chip-time { font-family: var(--font-mono); flex: 0 0 auto; }
 .dr-cal__chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* 「+N 条」是可点开的：做成无边框文字按钮，样式仍像一行注释，
+   避免下拉框 / 弹层那种重控件压过日期数字。 */
 .dr-cal__more {
-    padding-left: 2px;
+    align-self: flex-start;
+    max-width: 100%;
+    padding: 0 2px;
+    border: 0;
+    background: none;
     font-size: var(--fs-xs);
     line-height: 18px;
-    color: var(--c-text-tertiary);
-    cursor: default;
+    color: var(--c-text-secondary);
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dr-cal__more:hover {
+    color: var(--c-primary);
+    text-decoration: underline;
+}
+
+.dr-cal__more:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 1px;
 }
 
 .dr-cal__summary {

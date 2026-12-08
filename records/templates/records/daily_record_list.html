@@ -241,16 +241,20 @@
         首次切出去时按当前 URL 的筛选参数取一次全量 JSON（相邻 1000 条封顶），
         失败才退回用本页行渲染——单页数据会把「进行中 9 条」画成 0。
         {% endcomment %}
+        {# 规则说明放在看板顶边：20 张 / 3 条的上限要让人先看到，而不是滚到页底才读到 #}
+        <p class="dr-view-note" data-view-note hidden>看板与日历汇总当前筛选的全部记录，不分页；看板每列默认 20 张、日历每天默认 3 条，其余就地展开，不跳转。</p>
         <section class="dr-board dr-view-pane" data-view-pane="board" hidden aria-label="看板视图"></section>
         <section class="dr-calendar dr-view-pane" data-view-pane="calendar" hidden aria-label="日历视图"></section>
-        <p class="dr-view-note" data-view-note hidden>看板与日历按当前筛选结果汇总全部记录，不受分页限制。</p>
 
-        {% include 'records/_pagination.html' with page_obj=records %}
+        {# 分页只属于列表：切到看板 / 日历由 JS 整条隐藏，卡片与网格没有「页」 #}
+        <div class="dr-pager" data-pager-wrap>
+            {% include 'records/_pagination.html' with page_obj=records %}
+        </div>
     </div>
 {% endblock %}
 
 {% block extra_css %}
-<link href="{% static 'css/daily-record.css' %}?v=20261208c" rel="stylesheet">
+<link href="{% static 'css/daily-record.css' %}?v=20261208d" rel="stylesheet">
 <style>
     /* 「未完成」快捷筛选：与筛选按钮同款，激活时高亮 */
     .quick-filter-btn.is-active {
@@ -264,5 +268,5 @@
 {% block extra_js %}
 
 <script src="{% static 'js/pages/records/daily_record_list.js' %}?v=20261103b" defer></script>
-<script src="{% static 'js/pages/records/daily_record_views.js' %}?v=20261208b" defer></script>
+<script src="{% static 'js/pages/records/daily_record_views.js' %}?v=20261208c" defer></script>
 {% endblock %}

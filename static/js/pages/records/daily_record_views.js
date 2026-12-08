@@ -11,6 +11,10 @@
    - 列宽、列序怎么改都不影响看板与日历，因为读的是数据字段不是单元格。
 
    看板列固定为五态（与 daily_status.py 同序）；日历按记录日期落格，今天高亮。
+
+   两个视图都是「先铺一屏、其余就地展开」，没有分页：看板每列 20 张卡、日历每天
+   3 条，超出的收成「展开剩余 N 条 / +N 条」，点开后在本列/本格内滚动，不弹层、
+   不跳页——卡片和网格没有「页」，翻页只会让人以为数据被截断。
    ========================================================================== */
 (function () {
     'use strict';
@@ -65,6 +69,12 @@
     }
 
     // ---------------- 看板 ----------------
+    // 每列默认铺 20 张卡，其余折起来：看板是「扫一眼当前局面」的地方，
+    // 一列几十张就把五列拉成一面墙，翻两屏还看不到底。要全量再点展开，
+    // 展开后列体限高并内部滚动，避免某列独占整页高度把其他列甩到屏幕外。
+    var BOARD_COL_LIMIT = 20;
+    var expandedCols = {};
+
     function renderBoard(host, rows) {
         host.innerHTML = '';
         var grid = el('div', 'dr-board__grid');
@@ -79,11 +89,13 @@
             head.appendChild(el('span', 'dr-board__count', String(mine.length)));
             col.appendChild(head);
 
+            var open = !!expandedCols[status];
             var body = el('div', 'dr-board__body');
+            if (open) body.classList.add('is-expanded');
             if (!mine.length) {
                 body.appendChild(el('p', 'dr-board__empty', '暂无'));
             }
-            mine.forEach(function (item) {
+            (open ? mine : mine.slice(0, BOARD_COL_LIMIT)).forEach(function (item) {
                 var card = el('a', 'dr-board__card');
                 card.href = item.href;
                 card.appendChild(el('span', 'dr-board__card-dept', item.department || '—'));
@@ -113,6 +125,16 @@
             });
 
             col.appendChild(body);
+
+            if (mine.length > BOARD_COL_LIMIT) {
+                var more = el('button', 'dr-board__more',
+                    open ? '收起' : '展开剩余 ' + (mine.length - BOARD_COL_LIMIT) + ' 条');
+                more.type = 'button';
+                more.dataset.boardMore = status;
+                more.setAttribute('aria-expanded', open ? 'true' : 'false');
+                col.appendChild(more);
+            }
+
             grid.appendChild(col);
         });
 
@@ -123,8 +145,10 @@
     function monthKey(iso) { return iso ? iso.slice(0, 7) : ''; }
 
     // 一天最多铺三条：取全量后单日十几条的格子会撑得很高，
-    // 把整月挤到刷屏，扫读反而更慢。多出来的收成一行「+N 条」。
+    // 把整月挤到刷屏，扫读反而更慢。多出来的收成一行「+N 条」，
+    // 点开后在本格内滚动——不弹层、不跳页，月份网格的行高仍然是稳定的。
     var CAL_MAX_CHIPS = 3;
+    var expandedDays = {};
 
     function renderCalendar(host, rows, month) {
         host.innerHTML = '';
@@ -173,20 +197,32 @@
             cell.appendChild(day);
 
             var dayList = byDate[iso] || [];
-            dayList.slice(0, CAL_MAX_CHIPS).forEach(function (item) {
-                var chip = el('a', 'dr-cal__chip dr-cal__chip--' + item.tone);
-                chip.href = item.href;
-                chip.title = (item.status + ' · ' + item.department + '\n' + item.content);
-                chip.appendChild(el('span', 'dr-cal__chip-time', item.time));
-                chip.appendChild(el('span', 'dr-cal__chip-text', item.content || '（无内容）'));
-                cell.appendChild(chip);
-            });
+            var open = !!expandedDays[iso];
+            if (dayList.length) {
+                var chips = el('div', 'dr-cal__chips');
+                if (open) chips.classList.add('is-expanded');
+                (open ? dayList : dayList.slice(0, CAL_MAX_CHIPS)).forEach(function (item) {
+                    var chip = el('a', 'dr-cal__chip dr-cal__chip--' + item.tone);
+                    chip.href = item.href;
+                    chip.title = (item.status + ' · ' + item.department + '\n' + item.content);
+                    chip.appendChild(el('span', 'dr-cal__chip-time', item.time));
+                    chip.appendChild(el('span', 'dr-cal__chip-text', item.content || '（无内容）'));
+                    chips.appendChild(chip);
+                });
+                cell.appendChild(chips);
+            }
             if (dayList.length > CAL_MAX_CHIPS) {
                 var rest = dayList.slice(CAL_MAX_CHIPS);
-                var more = el('span', 'dr-cal__more', '+' + rest.length + ' 条');
-                more.title = rest.map(function (r) {
-                    return r.status + ' · ' + r.time + ' ' + r.content;
-                }).join('\n');
+                var more = el('button', 'dr-cal__more', open ? '收起' : '+' + rest.length + ' 条');
+                more.type = 'button';
+                more.dataset.calMore = iso;
+                more.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (!open) {
+                    // 收起时把余下条目列进 title：不点开也能先扫一眼都是什么事
+                    more.title = rest.map(function (r) {
+                        return r.status + ' · ' + r.time + ' ' + r.content;
+                    }).join('\n');
+                }
                 cell.appendChild(more);
             }
 
@@ -279,6 +315,10 @@
             document.querySelectorAll('[data-view-pane]').forEach(function (pane) {
                 pane.hidden = pane.dataset.viewPane !== view;
             });
+            // 看板与日历是卡片 / 网格，没有「页」的概念：分页条只在列表视图出现，
+            // 留着它既点了没反应（卡片不随 page 变化），又会暗示内容被截断。
+            var pager = document.querySelector('[data-pager-wrap]');
+            if (pager) pager.hidden = view !== 'list';
             if (note) note.hidden = view === 'list';
             if (view === 'list') return;
             loadAll();      // 只在第一次切出去时取一次，之后走内存
@@ -289,7 +329,22 @@
             tab.addEventListener('click', function () { show(tab.dataset.view); });
         });
 
+        board.addEventListener('click', function (e) {
+            var more = e.target.closest('[data-board-more]');
+            if (!more) return;
+            var status = more.dataset.boardMore;
+            expandedCols[status] = !expandedCols[status];
+            renderBoard(board, rows);
+        });
+
         calendar.addEventListener('click', function (e) {
+            var more = e.target.closest('[data-cal-more]');
+            if (more) {
+                var iso = more.dataset.calMore;
+                expandedDays[iso] = !expandedDays[iso];
+                renderCalendar(calendar, rows, month);
+                return;
+            }
             var btn = e.target.closest('[data-cal-nav]');
             if (!btn) return;
             var parts = month.split('-');
