@@ -1020,6 +1020,8 @@
 
 /* 分页条只属于列表：切到看板 / 日历整条隐掉，卡片和网格没有「页」 */
 .dr-pager[hidden] { display: none !important; }
+/* 老模板没有包裹层时，JS 会直接挂 hidden 到 .pagination-info 上，这里兜住它的 display */
+.pagination-info[hidden] { display: none !important; }
 
 .dr-view-note {
     margin: var(--sp-3) 0 0;

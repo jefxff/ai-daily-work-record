@@ -248,6 +248,10 @@
         var apiHost = document.querySelector('[data-view-api]');
         var apiUrl = apiHost ? apiHost.getAttribute('data-view-api') : '';
 
+        // 分页条：优先认模板给的包裹元素；老模板没有包裹时退回直接找 .pagination-info，
+        // 这样 JS 先上线、模板后部署也不会出现「看板底下还挂着分页」。
+        var pagers = document.querySelectorAll('[data-pager-wrap], .pagination-info');
+
         // 兜底数据：本页表格行。全量接口失败时至少还能按当前页画出看板。
         var rows = readRows();
         var loadState = 'idle';          // idle | loading | ready | failed
@@ -317,8 +321,7 @@
             });
             // 看板与日历是卡片 / 网格，没有「页」的概念：分页条只在列表视图出现，
             // 留着它既点了没反应（卡片不随 page 变化），又会暗示内容被截断。
-            var pager = document.querySelector('[data-pager-wrap]');
-            if (pager) pager.hidden = view !== 'list';
+            pagers.forEach(function (p) { p.hidden = view !== 'list'; });
             if (note) note.hidden = view === 'list';
             if (view === 'list') return;
             loadAll();      // 只在第一次切出去时取一次，之后走内存
