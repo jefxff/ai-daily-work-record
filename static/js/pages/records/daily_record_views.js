@@ -1,13 +1,14 @@
 /* ============================================================================
    每日记录三视图：列表 / 看板 / 日历
    ----------------------------------------------------------------------------
-   数据来源只有一个：服务端已经渲染好的表格行。JS 只读 <tr data-*> 重建另外
-   两种视图，因此：
+   数据来源：看板与日历要的是「筛选后的全部记录」，列表只服务端渲染当前页
+   （默认 10 条），用当前页的行去凑，会把「进行中 9 条」显示成 0。所以首次切到
+   看板/日历前先向 daily_record_board_data 取一次全量 JSON（只取一次，筛选参数
+   与当前 URL 一致），失败才退回用本页表格行——宁可少几条，也不要空着不渲染。
 
-   - 首屏仍是一次服务端渲染，没有第二份 JSON，也不会出现「表格 10 条、看板 12 条」；
-   - 筛选、排序、分页全部沿用服务端链接，切视图不改 URL——刷新一定回到列表，
-     否则刷新后停在看板、URL 里又没有视图参数，刷新前后状态就对不上；
-   - 列宽、列序怎么改都不影响看板与日历，因为读的是 data 属性不是在解析单元格。
+   布局层面仍然是「首屏一次服务端渲染 + 客户端切换」：
+   - 切视图不发请求、不改 URL，刷新一定回到列表；
+   - 列宽、列序怎么改都不影响看板与日历，因为读的是数据字段不是单元格。
 
    看板列固定为五态（与 daily_status.py 同序）；日历按记录日期落格，今天高亮。
    ========================================================================== */
@@ -49,6 +50,18 @@
         if (item.dueNote < 0) return '已逾期 ' + Math.abs(item.dueNote) + ' 天';
         if (item.dueNote === 0) return '今天到期';
         return '剩余 ' + item.dueNote + ' 天';
+    }
+
+    // 日历底部汇总行的状态：加载中 / 全量条数 / 被截断说明。
+    // 放在模块级是因为 renderCalendar 与请求回调都要读它。
+    var summaryState = { loading: false, truncated: false, total: 0, shown: 0 };
+
+    function summaryTail() {
+        if (summaryState.loading) return '（正在汇总全部记录…）';
+        if (summaryState.truncated) {
+            return '（共 ' + summaryState.total + ' 条，仅显示最近 ' + summaryState.shown + ' 条）';
+        }
+        return '';
     }
 
     // ---------------- 看板 ----------------
@@ -109,6 +122,10 @@
     // ---------------- 日历 ----------------
     function monthKey(iso) { return iso ? iso.slice(0, 7) : ''; }
 
+    // 一天最多铺三条：取全量后单日十几条的格子会撑得很高，
+    // 把整月挤到刷屏，扫读反而更慢。多出来的收成一行「+N 条」。
+    var CAL_MAX_CHIPS = 3;
+
     function renderCalendar(host, rows, month) {
         host.innerHTML = '';
         var byDate = {};
@@ -155,7 +172,8 @@
             var day = el('span', 'dr-cal__day', String(d));
             cell.appendChild(day);
 
-            (byDate[iso] || []).forEach(function (item) {
+            var dayList = byDate[iso] || [];
+            dayList.slice(0, CAL_MAX_CHIPS).forEach(function (item) {
                 var chip = el('a', 'dr-cal__chip dr-cal__chip--' + item.tone);
                 chip.href = item.href;
                 chip.title = (item.status + ' · ' + item.department + '\n' + item.content);
@@ -163,6 +181,14 @@
                 chip.appendChild(el('span', 'dr-cal__chip-text', item.content || '（无内容）'));
                 cell.appendChild(chip);
             });
+            if (dayList.length > CAL_MAX_CHIPS) {
+                var rest = dayList.slice(CAL_MAX_CHIPS);
+                var more = el('span', 'dr-cal__more', '+' + rest.length + ' 条');
+                more.title = rest.map(function (r) {
+                    return r.status + ' · ' + r.time + ' ' + r.content;
+                }).join('\n');
+                cell.appendChild(more);
+            }
 
             grid.appendChild(cell);
         }
@@ -170,7 +196,7 @@
 
         var empty = rows.filter(function (r) { return monthKey(r.date) === month; }).length;
         host.appendChild(el('p', 'dr-cal__summary',
-            month.replace('-', ' 年 ') + ' 月共 ' + empty + ' 条记录（本页）'));
+            month.replace('-', ' 年 ') + ' 月共 ' + empty + ' 条记录' + summaryTail()));
     }
 
     // ---------------- 切换 ----------------
@@ -183,29 +209,68 @@
         var note = document.querySelector('[data-view-note]');
         if (!board || !calendar) return;
 
+        var apiHost = document.querySelector('[data-view-api]');
+        var apiUrl = apiHost ? apiHost.getAttribute('data-view-api') : '';
+
+        // 兜底数据：本页表格行。全量接口失败时至少还能按当前页画出看板。
         var rows = readRows();
-        var today = new Date();
+        var loadState = 'idle';          // idle | loading | ready | failed
+        var current = 'list';
+        summaryState.total = rows.length;
+        summaryState.shown = rows.length;
 
         // 默认停在记录最多的那个月：按最新一条的月份打开，
-        // 常常只是月初补录的一两条，本页其余记录全落在上个月里，一进来就是空日历。
-        var monthCount = {};
-        rows.forEach(function (r) {
-            var mk = monthKey(r.date);
-            if (mk) monthCount[mk] = (monthCount[mk] || 0) + 1;
-        });
-        var month = '';
-        Object.keys(monthCount).sort().reverse().forEach(function (mk) {
-            if (!month || monthCount[mk] > monthCount[month]) month = mk;
-        });
-        if (!month) {
-            month = today.getFullYear() + '-' + (today.getMonth() + 1 < 10 ? '0' : '') + (today.getMonth() + 1);
+        // 常常只是月初补录的一两条，其余记录全落在上个月里，一进来就是空日历。
+        function pickMonth(list) {
+            var monthCount = {};
+            list.forEach(function (r) {
+                var mk = monthKey(r.date);
+                if (mk) monthCount[mk] = (monthCount[mk] || 0) + 1;
+            });
+            var best = '';
+            Object.keys(monthCount).sort().reverse().forEach(function (mk) {
+                if (!best || monthCount[mk] > monthCount[best]) best = mk;
+            });
+            if (best) return best;
+            var now = new Date();
+            return now.getFullYear() + '-' + (now.getMonth() + 1 < 10 ? '0' : '') + (now.getMonth() + 1);
         }
+
+        var month = pickMonth(rows);
+        var today = new Date();
         calendar.dataset.today = today.getFullYear() + '-' + (today.getMonth() + 1 < 10 ? '0' : '')
             + (today.getMonth() + 1) + '-' + (today.getDate() < 10 ? '0' : '') + today.getDate();
 
-        var rendered = { board: false, calendar: false };
+        function paint() {
+            if (current === 'board') renderBoard(board, rows);
+            if (current === 'calendar') renderCalendar(calendar, rows, month);
+        }
+
+        function loadAll() {
+            if (loadState !== 'idle' || !apiUrl) return;
+            loadState = 'loading';
+            summaryState.loading = true;
+            paint();
+            fetch(apiUrl + (window.location.search || ''), {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin'
+            })
+                .then(function (resp) { return resp.ok ? resp.json() : Promise.reject(new Error('http')); })
+                .then(function (data) {
+                    if (!data || !data.ok || !Array.isArray(data.items)) throw new Error('payload');
+                    rows = data.items;
+                    summaryState.total = typeof data.total === 'number' ? data.total : rows.length;
+                    summaryState.truncated = !!data.truncated;
+                    summaryState.shown = rows.length;
+                    loadState = 'ready';
+                    month = pickMonth(rows);
+                })
+                .catch(function () { loadState = 'failed'; })
+                .then(function () { summaryState.loading = false; paint(); });
+        }
 
         function show(view) {
+            current = view;
             tabList.forEach(function (t) {
                 var on = t.dataset.view === view;
                 t.classList.toggle('is-active', on);
@@ -215,8 +280,9 @@
                 pane.hidden = pane.dataset.viewPane !== view;
             });
             if (note) note.hidden = view === 'list';
-            if (view === 'board' && !rendered.board) { renderBoard(board, rows); rendered.board = true; }
-            if (view === 'calendar' && !rendered.calendar) { renderCalendar(calendar, rows, month); rendered.calendar = true; }
+            if (view === 'list') return;
+            loadAll();      // 只在第一次切出去时取一次，之后走内存
+            paint();
         }
 
         tabList.forEach(function (tab) {

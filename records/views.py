@@ -442,6 +442,62 @@ daily_record_list = make_list_view(
     sortable=['record_date', 'due_date', 'status', 'progress'],
 )
 
+
+# 看板/日历一次最多取这么多行：超过就只渲染最近的一批，页面上标注总数，
+# 避免有人攒了几千条记录时，一切到看板就把整表单数据打到浏览器。
+DAILY_BOARD_LIMIT = 1000
+
+
+@perm_required("daily_record", "read")
+def daily_record_board_data(request):
+    """看板/日历的全量数据源。
+
+    列表页只服务端渲染当前页（默认 10 条），客户端没法据此复原「进行中 9 条」
+    这类跨页数字，所以看板会显示 0。这里按同一套搜索/筛选条件返回全部记录，
+    只带展示需要的字段——不是模型序列化，避免把无关字段（含用户外键）吐出去。
+
+    口径与列表页一致：只看当前用户，筛选参数同名同义（search / department /
+    status），分页与排序不影响结果。
+    """
+    qs = _my_daily_records(request.user).order_by('-record_date')
+
+    search_term = request.GET.get('search', '')
+    if search_term:
+        qs = qs.filter(Q(work_content__icontains=search_term)
+                       | Q(department__icontains=search_term))
+    department = request.GET.get('department', '')
+    if department:
+        qs = qs.filter(department=department)
+    status = request.GET.get('status', '')
+    if status:
+        qs = qs.filter(status=status)
+
+    total = qs.count()
+    today = timezone.localdate()
+    items = []
+    for record in qs[:DAILY_BOARD_LIMIT]:
+        local_dt = timezone.localtime(record.record_date)
+        items.append({
+            'id': record.id,
+            'status': record.status,
+            'tone': daily_status.tone(record.status),
+            'progress': record.progress,
+            'department': record.department or '',
+            'content': (record.work_content or '')[:120],
+            'date': local_dt.strftime('%Y-%m-%d'),
+            'time': local_dt.strftime('%H:%M'),
+            'due': record.due_date.strftime('%Y-%m-%d') if record.due_date else '',
+            'dueNote': (record.due_date - today).days if record.due_date else None,
+            'href': reverse('daily_record_detail', args=[record.id]),
+        })
+
+    return JsonResponse({
+        'ok': True,
+        'total': total,
+        'truncated': total > DAILY_BOARD_LIMIT,
+        'items': items,
+    })
+
 @perm_required("daily_record", "update")
 def daily_record_edit(request, pk):
     """编辑每日记录视图"""

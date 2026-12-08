@@ -68,7 +68,8 @@
     否则刷新后停在看板、URL 里却没有视图参数，状态就对不上了。
     控件复用全站 .seg-tabs 分段控件，不另造一套外观。
     {% endcomment %}
-    <div class="seg-tabs dr-view-tabs" role="tablist" aria-label="视图切换">
+    <div class="seg-tabs dr-view-tabs" role="tablist" aria-label="视图切换"
+         data-view-api="{% url 'daily_record_board_data' %}">
         <button type="button" role="tab" class="seg-tabs__item is-active" data-view="list" aria-selected="true">列表</button>
         <button type="button" role="tab" class="seg-tabs__item" data-view="board" aria-selected="false">看板</button>
         <button type="button" role="tab" class="seg-tabs__item" data-view="calendar" aria-selected="false">日历</button>
@@ -236,19 +237,20 @@
         </div>
 
         {% comment %}
-        看板与日历由 daily_record_views.js 按当前页记录渲染：首屏仍是一次服务端渲染，
-        切视图不发请求、也不下载第二份数据；翻页与筛选后重建。
+        看板与日历需要「筛选后的全部记录」，而列表只服务端渲染当前页（默认 10 条）。
+        首次切出去时按当前 URL 的筛选参数取一次全量 JSON（相邻 1000 条封顶），
+        失败才退回用本页行渲染——单页数据会把「进行中 9 条」画成 0。
         {% endcomment %}
         <section class="dr-board dr-view-pane" data-view-pane="board" hidden aria-label="看板视图"></section>
         <section class="dr-calendar dr-view-pane" data-view-pane="calendar" hidden aria-label="日历视图"></section>
-        <p class="dr-view-note" data-view-note hidden>看板与日历按当前页记录渲染，筛选与翻页后同步更新。</p>
+        <p class="dr-view-note" data-view-note hidden>看板与日历按当前筛选结果汇总全部记录，不受分页限制。</p>
 
         {% include 'records/_pagination.html' with page_obj=records %}
     </div>
 {% endblock %}
 
 {% block extra_css %}
-<link href="{% static 'css/daily-record.css' %}?v=20261208b" rel="stylesheet">
+<link href="{% static 'css/daily-record.css' %}?v=20261208c" rel="stylesheet">
 <style>
     /* 「未完成」快捷筛选：与筛选按钮同款，激活时高亮 */
     .quick-filter-btn.is-active {
@@ -262,5 +264,5 @@
 {% block extra_js %}
 
 <script src="{% static 'js/pages/records/daily_record_list.js' %}?v=20261103b" defer></script>
-<script src="{% static 'js/pages/records/daily_record_views.js' %}?v=20261208a" defer></script>
+<script src="{% static 'js/pages/records/daily_record_views.js' %}?v=20261208b" defer></script>
 {% endblock %}

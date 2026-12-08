@@ -105,6 +105,8 @@ urlpatterns = [
     path('daily_record/edit/<int:pk>/', views.daily_record_edit, name='daily_record_edit'),
     path('daily_record/delete/<int:pk>/', views.daily_record_delete, name='daily_record_delete'),
     path('daily_record/export/', views.daily_record_export, name='daily_record_export'),
+    # 看板/日历的全量数据（只读 JSON，筛选参数与列表页同名）
+    path('daily_record/board-data/', views.daily_record_board_data, name='daily_record_board_data'),
     # 列表页批量操作：标记完成 / 删除（仅 POST，权限按动作分别校验）
     path('daily_record/batch/', views.daily_record_batch, name='daily_record_batch'),
     # 批量沉淀到知识库（仅 POST；一律私有，D5）

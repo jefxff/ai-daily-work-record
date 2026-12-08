@@ -950,36 +950,39 @@
 .dr-view-tabs .seg-tabs__item[role="tab"] { height: 28px; padding: 0 12px; font-size: var(--fs-sm); }
 
 /* 4.5 统计条：与工具栏同一行，紧跟在列设置齿轮之后
-   一个整体容器装四格，用内部分隔线代替四条描边，高度对齐 34px 按钮，
-   纵向不额外撑高工具栏；数值与标签同排，省掉「两行小卡片」的竖向空间。
+   外观直接对齐「列表 / 看板 / 日历」那个分段控件：同样的浅底容器、3px 内边距、
+   2px 间距、--r-md 圆角、28px 高的格子。同一层工具栏里摆两种自造样式，
+   会让人以为是两个系统的控件拼在一起。
+   单个格子按 inline 文本流排（不用 flex），数值大小不同也能共用一条基线，
+   靠 line-height 做纵向居中；四格之间只用 2px 空隙分隔，不加竖线。
    order:1 让它落在齿轮（order:0）之后、「新增记录」（order:2）之前。 */
 .dr-kpi-line {
     order: 1;
     display: inline-flex;
-    align-items: stretch;
+    align-items: center;
     flex: 0 0 auto;
-    height: 34px;
-    border: 1px solid var(--c-border);
-    border-radius: var(--r-sm);
+    gap: 2px;
+    padding: 3px;
     background: var(--c-surface-sunken);
-    overflow: hidden;
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
 }
 
 .dr-kpi-line__item {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 4px;
+    display: block;
+    height: 28px;
     padding: 0 8px;
+    line-height: 28px;
+    border-radius: calc(var(--r-md) - 2px);
     white-space: nowrap;
+    font-size: var(--fs-sm);
+    color: var(--c-text-secondary);
 }
-
-.dr-kpi-line__item + .dr-kpi-line__item { border-left: 1px solid var(--c-border); }
 
 .dr-kpi-line__value {
     font-family: var(--font-mono);
-    font-size: var(--fs-md);
+    font-size: var(--fs-sm);
     font-weight: 600;
-    line-height: 1;
     letter-spacing: -0.01em;
     color: var(--c-text);
 }
@@ -991,20 +994,22 @@
 .dr-kpi-line__unit { font-size: var(--fs-xs); font-weight: 600; margin-left: 1px; }
 
 .dr-kpi-line__label {
+    margin-left: 4px;
     font-size: var(--fs-xs);
-    font-weight: 500;
+    font-weight: 400;
     color: var(--c-text-secondary);
 }
 
 /* 4.5b 工具栏宽度预算
-   本页工具条比普通列表页多出四段统计和视图分段控件，1440 下按 240px 的
-   标准搜索框会溢出 25px、把「新增记录」挤到第二行。搜索框收到 200px
-   刚好放得下，占位文案仍是完整可见的。
+   本页工具条比普通列表页多出四段统计和视图分段控件，1440 下整行大约超 35px。
+   与其压缩统计条（那会牺牲可读性），不如让搜索框弹性收一点：它按 200px 起，
+   空间不够时先缩到 140px，视觉上只是占位文案被裁掉一截，功能不受影响。
 
-   1440 以下这条统计条放不进第一行，改成 order:3 排到主按钮之后：
+   1440 以下搜索框缩到底仍放不下，统计条改 order:3 排到主按钮之后：
    此时它是流里最后一个，整条落到第二行左侧，主按钮留在第一行最右端。
    若不这么排，统计条会先占住第一行、把主按钮单独挤下去，反而更难看。 */
-.page-actions .search-field .search-input { min-width: 200px; }
+.page-actions .search-field { flex: 0 1 200px; min-width: 0; }
+.page-actions .search-field .search-input { width: 100%; min-width: 140px; }
 
 @media (max-width: 1439px) {
     .dr-kpi-line { order: 3; }
@@ -1259,6 +1264,14 @@
 
 .dr-cal__chip-time { font-family: var(--font-mono); flex: 0 0 auto; }
 .dr-cal__chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.dr-cal__more {
+    padding-left: 2px;
+    font-size: var(--fs-xs);
+    line-height: 18px;
+    color: var(--c-text-tertiary);
+    cursor: default;
+}
 
 .dr-cal__summary {
     margin: var(--sp-2) 0 0;
