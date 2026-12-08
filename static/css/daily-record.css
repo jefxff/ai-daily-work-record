@@ -949,57 +949,66 @@
 .dr-view-tabs { margin-bottom: 0; }
 .dr-view-tabs .seg-tabs__item[role="tab"] { height: 28px; padding: 0 12px; font-size: var(--fs-sm); }
 
-/* 4.5 统计条：占满工具栏卡片的一整行，26px 压缩高度只在本作用域内覆盖
-   .home-kpi，首页/看板上的大卡片（54px、1.75rem 数字）不受影响。 */
-.dr-kpi-strip {
-    order: 3;               /* 新增记录(order 2)之后另起一行，否则会把主按钮挤到第三行 */
-    flex: 1 1 100%;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--sp-2);
-    margin-top: 2px;
-}
-
-.dr-kpi-strip .dr-kpi {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
+/* 4.5 统计条：与工具栏同一行，紧跟在列设置齿轮之后
+   一个整体容器装四格，用内部分隔线代替四条描边，高度对齐 34px 按钮，
+   纵向不额外撑高工具栏；数值与标签同排，省掉「两行小卡片」的竖向空间。
+   order:1 让它落在齿轮（order:0）之后、「新增记录」（order:2）之前。 */
+.dr-kpi-line {
+    order: 1;
+    display: inline-flex;
+    align-items: stretch;
     flex: 0 0 auto;
-    min-height: 26px;
-    padding: 2px 10px;
-    border-radius: var(--r-xs);
-    background: var(--c-surface-sunken);
+    height: 34px;
     border: 1px solid var(--c-border);
+    border-radius: var(--r-sm);
+    background: var(--c-surface-sunken);
     overflow: hidden;
 }
 
-.dr-kpi-strip .home-kpi--main   { background: var(--c-primary-subtle); border-color: var(--c-primary); }
-.dr-kpi-strip .home-kpi--warning { border-color: var(--c-warning-line); }
-.dr-kpi-strip .home-kpi--danger  { border-color: var(--c-danger-line); }
+.dr-kpi-line__item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    padding: 0 8px;
+    white-space: nowrap;
+}
 
-.dr-kpi-strip .home-kpi__value {
+.dr-kpi-line__item + .dr-kpi-line__item { border-left: 1px solid var(--c-border); }
+
+.dr-kpi-line__value {
     font-family: var(--font-mono);
     font-size: var(--fs-md);
     font-weight: 600;
-    line-height: 22px;
+    line-height: 1;
     letter-spacing: -0.01em;
     color: var(--c-text);
 }
 
-.dr-kpi-strip .home-kpi--main .home-kpi__value   { color: var(--c-primary); }
-.dr-kpi-strip .home-kpi--warning .home-kpi__value { color: var(--c-warning); }
-.dr-kpi-strip .home-kpi--danger .home-kpi__value  { color: var(--c-danger); }
+.dr-kpi-line__value--main    { color: var(--c-primary); }
+.dr-kpi-line__value--warning { color: var(--c-warning); }
+.dr-kpi-line__value--danger  { color: var(--c-danger); }
 
-.dr-kpi-strip .home-kpi__label {
+.dr-kpi-line__unit { font-size: var(--fs-xs); font-weight: 600; margin-left: 1px; }
+
+.dr-kpi-line__label {
     font-size: var(--fs-xs);
     font-weight: 500;
     color: var(--c-text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.dr-kpi__unit { font-size: var(--fs-xs); margin-left: 1px; }
+/* 4.5b 工具栏宽度预算
+   本页工具条比普通列表页多出四段统计和视图分段控件，1440 下按 240px 的
+   标准搜索框会溢出 25px、把「新增记录」挤到第二行。搜索框收到 200px
+   刚好放得下，占位文案仍是完整可见的。
+
+   1440 以下这条统计条放不进第一行，改成 order:3 排到主按钮之后：
+   此时它是流里最后一个，整条落到第二行左侧，主按钮留在第一行最右端。
+   若不这么排，统计条会先占住第一行、把主按钮单独挤下去，反而更难看。 */
+.page-actions .search-field .search-input { min-width: 200px; }
+
+@media (max-width: 1439px) {
+    .dr-kpi-line { order: 3; }
+}
 
 /* 4.6 视图面板：hidden 必须压过 board/calendar 自己的 display */
 .dr-view-pane[hidden] { display: none !important; }

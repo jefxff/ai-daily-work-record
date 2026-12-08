@@ -73,34 +73,36 @@
         <button type="button" role="tab" class="seg-tabs__item" data-view="board" aria-selected="false">看板</button>
         <button type="button" role="tab" class="seg-tabs__item" data-view="calendar" aria-selected="false">日历</button>
     </div>
+    <span data-col-settings-anchor data-col-settings-position="after"></span>
+    {% comment %}
+    统计条：紧跟列设置齿轮，排在「新增记录」之前。
+    四格用内部分隔线而不是四条描边：工具栏已有搜索框、四个按钮和分段控件，
+    再加四个带框小卡片会互相抢注意力。
+    全量口径，不随筛选变化；口径说明收进 title，不占行高。
+    窄窗口放不下时由 CSS 把整条顺移到第二行（见 daily-record.css 4.5），
+    主按钮始终留在第一行最右端。
+    {% endcomment %}
+    <div class="dr-kpi-line" aria-label="每日记录全量统计">
+        <span class="dr-kpi-line__item" title="本账号全部每日记录，不受筛选影响">
+            <b class="dr-kpi-line__value dr-kpi-line__value--main">{{ dr_kpi.total }}</b>
+            <span class="dr-kpi-line__label">记录总数</span>
+        </span>
+        <span class="dr-kpi-line__item" title="状态为「进行中」的记录">
+            <b class="dr-kpi-line__value dr-kpi-line__value--warning">{{ dr_kpi.doing }}</b>
+            <span class="dr-kpi-line__label">进行中</span>
+        </span>
+        <span class="dr-kpi-line__item" title="未完成且已过截至日期，含进行中 / 待复核 / 受阻">
+            <b class="dr-kpi-line__value dr-kpi-line__value--danger">{{ dr_kpi.overdue }}</b>
+            <span class="dr-kpi-line__label">逾期未完成</span>
+        </span>
+        <span class="dr-kpi-line__item" title="已完成 ÷ 全部记录，全量口径">
+            <b class="dr-kpi-line__value">{{ dr_kpi.rate }}<span class="dr-kpi-line__unit">%</span></b>
+            <span class="dr-kpi-line__label">完成率</span>
+        </span>
+    </div>
     {% can "daily_record" "create" %}
     <a href="{% url 'daily_record_add' %}" class="btn-primary">新增记录</a>
-    <span data-col-settings-anchor data-col-settings-position="after"></span>
     {% endcan %}
-    {% comment %}
-    统计条：留在工具栏卡片内部占满一行，而不是单独做成一块——
-    项目靠 `.page-actions + .table-container` 把工具栏与表格拼成一张卡，
-    中间插一个兄弟节点会把这张卡切断（工具栏失下边框、表格长出自己的圆角）。
-    全量口径，不随筛选变化；口径说明收进 title，不占行高。
-    {% endcomment %}
-    <div class="dr-kpi-strip" aria-label="每日记录全量统计">
-        <div class="home-kpi home-kpi--main dr-kpi" title="本账号全部每日记录，不受筛选影响">
-            <span class="home-kpi__value">{{ dr_kpi.total }}</span>
-            <span class="home-kpi__label">记录总数</span>
-        </div>
-        <div class="home-kpi home-kpi--warning dr-kpi" title="状态为「进行中」的记录">
-            <span class="home-kpi__value">{{ dr_kpi.doing }}</span>
-            <span class="home-kpi__label">进行中</span>
-        </div>
-        <div class="home-kpi home-kpi--danger dr-kpi" title="未完成且已过截至日期，含进行中 / 待复核 / 受阻">
-            <span class="home-kpi__value">{{ dr_kpi.overdue }}</span>
-            <span class="home-kpi__label">逾期未完成</span>
-        </div>
-        <div class="home-kpi dr-kpi" title="已完成 ÷ 全部记录，全量口径">
-            <span class="home-kpi__value">{{ dr_kpi.rate }}<span class="dr-kpi__unit">%</span></span>
-            <span class="home-kpi__label">完成率</span>
-        </div>
-    </div>
 {% endblock %}
 
 {% block content %}
@@ -246,7 +248,7 @@
 {% endblock %}
 
 {% block extra_css %}
-<link href="{% static 'css/daily-record.css' %}?v=20261208a" rel="stylesheet">
+<link href="{% static 'css/daily-record.css' %}?v=20261208b" rel="stylesheet">
 <style>
     /* 「未完成」快捷筛选：与筛选按钮同款，激活时高亮 */
     .quick-filter-btn.is-active {
