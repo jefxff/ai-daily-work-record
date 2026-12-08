@@ -132,6 +132,38 @@ def daily_stats(user) -> dict:
     )
 
 
+def daily_record_kpi(user, today=None) -> dict:
+    """列表页四张统计卡的口径（全量，不随筛选变化）。
+
+    与 daily_stats 并存而不是替换：首页/看板用的是 daily_stats 的字面三态口径，
+    改它的语义会动到现成数字。这里只服务列表页顶部四张卡：
+
+    - total     该用户全部记录
+    - doing     进行中
+    - overdue   未完成且已过截至日期（含进行中/待复核/受阻，只要没完成就算没交活）
+    - rate      完成率 = 完成数 / 总数，整数百分比；无记录时为 0
+
+    overdue 用「非完成」而不是「未完成」，是因为扩到五态后待复核、受阻同样没交活，
+    只看字面「未完成」会把它们漏掉。
+    """
+    today = today or timezone.localdate()
+    qs = DailyRecord.objects.filter(user=user)
+    agg = qs.aggregate(
+        total=Count("id"),
+        doing=Count("id", filter=Q(status="进行中")),
+        done=Count("id", filter=Q(status="完成")),
+        overdue=Count("id", filter=Q(due_date__lt=today) & ~Q(status="完成")),
+    )
+    done, total = agg["done"], agg["total"]
+    return {
+        "total": total,
+        "doing": agg["doing"],
+        "overdue": agg["overdue"],
+        "done": done,
+        "rate": round(done * 100 / total) if total else 0,
+    }
+
+
 def regulation_count() -> int:
     return Regulation.objects.count()
 

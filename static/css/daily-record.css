@@ -900,3 +900,370 @@
     .dr-table .dr-check-col { display: none; }
     .dr-batch-bar { flex-direction: column; align-items: stretch; }
 }
+
+/* ============================================================================
+   4. 五态 / 工具栏 / 统计条 / 三视图（2026-12-08）
+   ----------------------------------------------------------------------------
+   新增的两态（待复核、受阻）只借用 tokens.css 已有的语义令牌：
+   待复核用 --c-info（等别人确认，不是异常），受阻用 --c-borrowed（紫，区别于
+   逾期的红），不引入新色板。所有尺寸走 --sp-*/--fs-*/--r-*，不留字面值。
+   ========================================================================== */
+
+/* 4.1 状态徽章补两态 */
+.dr-status--review  { background: var(--c-info-bg);     color: var(--c-info); }
+.dr-status--blocked { background: var(--c-borrowed-bg); color: var(--c-borrowed); }
+
+/* 4.2 状态胶囊补两态（与未完成/进行中/完成同构：只改描边、底色、圆点） */
+.dr-status-pill[data-status="待复核"].is-active {
+    border-color: var(--c-info);
+    background: var(--c-info-bg);
+    color: var(--c-info);
+}
+.dr-status-pill[data-status="待复核"].is-active .dr-status-dot { background: var(--c-info); }
+
+.dr-status-pill[data-status="受阻"].is-active {
+    border-color: var(--c-borrowed);
+    background: var(--c-borrowed-bg);
+    color: var(--c-borrowed);
+}
+.dr-status-pill[data-status="受阻"].is-active .dr-status-dot { background: var(--c-borrowed); }
+
+/* 4.2b 五态胶囊：两列栅格里一行放得下五个
+   原来的 min-width: 88px 是按三态写的，加两态后第 5 个会折到第二行，
+   正好落进表单底部 sticky 操作条的遮罩范围（实测 top 834 / 输入框 886）。
+   这里只收窄最小宽度、不动字号与描边，五个仍等宽排在「工作进度」左侧。 */
+.dr-status-group { gap: var(--sp-1); }
+.dr-status-group .dr-status-pill { min-width: 64px; padding: 0 8px; gap: 4px; }
+
+/* 4.3 工具栏分组线：不只靠间距分组，1px 竖线承担分区职责 */
+.dr-toolbar-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 2px;
+    background: var(--c-border);
+    flex: 0 0 auto;
+}
+
+/* 4.4 三视图切换：直接复用全站 .seg-tabs，只把它的下外边距去掉——
+   它是页头里的独立块，放进工具栏后带着 1rem 下边距会把整行顶起来。 */
+.dr-view-tabs { margin-bottom: 0; }
+.dr-view-tabs .seg-tabs__item[role="tab"] { height: 28px; padding: 0 12px; font-size: var(--fs-sm); }
+
+/* 4.5 统计条：占满工具栏卡片的一整行，26px 压缩高度只在本作用域内覆盖
+   .home-kpi，首页/看板上的大卡片（54px、1.75rem 数字）不受影响。 */
+.dr-kpi-strip {
+    order: 3;               /* 新增记录(order 2)之后另起一行，否则会把主按钮挤到第三行 */
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    margin-top: 2px;
+}
+
+.dr-kpi-strip .dr-kpi {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 26px;
+    padding: 2px 10px;
+    border-radius: var(--r-xs);
+    background: var(--c-surface-sunken);
+    border: 1px solid var(--c-border);
+    overflow: hidden;
+}
+
+.dr-kpi-strip .home-kpi--main   { background: var(--c-primary-subtle); border-color: var(--c-primary); }
+.dr-kpi-strip .home-kpi--warning { border-color: var(--c-warning-line); }
+.dr-kpi-strip .home-kpi--danger  { border-color: var(--c-danger-line); }
+
+.dr-kpi-strip .home-kpi__value {
+    font-family: var(--font-mono);
+    font-size: var(--fs-md);
+    font-weight: 600;
+    line-height: 22px;
+    letter-spacing: -0.01em;
+    color: var(--c-text);
+}
+
+.dr-kpi-strip .home-kpi--main .home-kpi__value   { color: var(--c-primary); }
+.dr-kpi-strip .home-kpi--warning .home-kpi__value { color: var(--c-warning); }
+.dr-kpi-strip .home-kpi--danger .home-kpi__value  { color: var(--c-danger); }
+
+.dr-kpi-strip .home-kpi__label {
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--c-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dr-kpi__unit { font-size: var(--fs-xs); margin-left: 1px; }
+
+/* 4.6 视图面板：hidden 必须压过 board/calendar 自己的 display */
+.dr-view-pane[hidden] { display: none !important; }
+
+.dr-view-note {
+    margin: var(--sp-3) 0 0;
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+}
+
+/* 4.7 看板：五列等宽，列头带计数，卡片只放「部门 / 内容 / 日期 / 截至 / 进度」
+   不塞操作按钮——点卡片就是进详情，操作留给详情页，避免卡片里三个热区打架。 */
+/* 列等高而不是各自高度：空列缩成一小块贴着顶部，旁边一列却有十几张卡时，
+   看板会显得左空右堵；等高后五列共用同一条底边。 */
+.dr-board__grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--sp-3);
+    align-items: stretch;
+}
+
+.dr-board__col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--c-surface-sunken);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+}
+
+.dr-board__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--c-border);
+}
+
+.dr-board__title {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-text);
+    white-space: nowrap;
+}
+
+.dr-board__count {
+    min-width: 18px;
+    padding: 0 5px;
+    border-radius: var(--r-full);
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    line-height: 16px;
+    text-align: center;
+    color: var(--c-text-secondary);
+}
+
+.dr-board__col--todo   .dr-board__head { border-bottom-color: var(--c-danger-line); }
+.dr-board__col--doing  .dr-board__head { border-bottom-color: var(--c-warning-line); }
+.dr-board__col--review .dr-board__head { border-bottom-color: var(--c-info-line); }
+.dr-board__col--blocked .dr-board__head { border-bottom-color: var(--c-borrowed-line); }
+.dr-board__col--done   .dr-board__head { border-bottom-color: var(--c-success-line); }
+
+.dr-board__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    padding: var(--sp-2);
+}
+
+.dr-board__empty {
+    margin: 0;
+    padding: var(--sp-3) 0;
+    text-align: center;
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+}
+
+.dr-board__card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    background: var(--c-surface);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-sm);
+    text-decoration: none;
+    color: var(--c-text);
+}
+
+.dr-board__card:hover { border-color: var(--c-primary); text-decoration: none; color: var(--c-text); }
+.dr-board__card:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; }
+
+.dr-board__card-dept {
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dr-board__card-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: var(--fs-sm);
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.dr-board__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+}
+
+.dr-board__meta-date { font-family: var(--font-mono); white-space: nowrap; }
+.dr-board__meta-due { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr-board__meta-due.is-overdue { color: var(--c-danger); }
+
+.dr-board__foot {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+}
+
+.dr-board__bar {
+    flex: 1 1 auto;
+    height: 4px;
+    border-radius: var(--r-full);
+    background: var(--c-border);
+    overflow: hidden;
+}
+
+.dr-board__bar-fill {
+    display: block;
+    height: 100%;
+    background: var(--c-primary);
+    border-radius: var(--r-full);
+}
+
+.dr-board__pct {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--c-text-secondary);
+    min-width: 30px;
+    text-align: right;
+}
+
+/* 4.8 日历：周一开头，单元格留最小高度便于扫读；条目按状态色只着左边线，
+   不铺底色——一个月里几十个色块会盖掉日期本身。 */
+.dr-cal__head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-2);
+}
+
+.dr-cal__nav {
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--r-xs);
+    background: var(--c-surface);
+    color: var(--c-text-secondary);
+    font-size: var(--fs-md);
+    line-height: 1;
+    cursor: pointer;
+}
+
+.dr-cal__nav:hover { border-color: var(--c-primary); color: var(--c-primary); }
+
+.dr-cal__title {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    color: var(--c-text);
+    font-family: var(--font-mono);
+}
+
+.dr-cal__grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--c-border);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    overflow: hidden;
+}
+
+.dr-cal__dow {
+    padding: 6px 0;
+    background: var(--c-surface-sunken);
+    text-align: center;
+    font-size: var(--fs-xs);
+    font-weight: 500;
+    color: var(--c-text-secondary);
+}
+
+.dr-cal__cell {
+    min-height: 76px;
+    padding: 4px 5px;
+    background: var(--c-surface);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dr-cal__cell--blank { background: var(--c-surface-sunken); }
+
+.dr-cal__day {
+    font-family: var(--font-mono);
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+}
+
+.dr-cal__cell.is-today { background: var(--c-primary-subtle); }
+.dr-cal__cell.is-today .dr-cal__day { color: var(--c-primary); font-weight: 600; }
+
+.dr-cal__chip {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 4px;
+    border-left: 2px solid var(--c-border-strong);
+    background: var(--c-surface-sunken);
+    border-radius: 0 var(--r-xs) var(--r-xs) 0;
+    font-size: var(--fs-xs);
+    line-height: 16px;
+    color: var(--c-text-secondary);
+    text-decoration: none;
+    overflow: hidden;
+}
+
+.dr-cal__chip:hover { color: var(--c-text); text-decoration: none; }
+
+.dr-cal__chip--todo    { border-left-color: var(--c-danger); }
+.dr-cal__chip--doing   { border-left-color: var(--c-warning); }
+.dr-cal__chip--review  { border-left-color: var(--c-info); }
+.dr-cal__chip--blocked { border-left-color: var(--c-borrowed); }
+.dr-cal__chip--done    { border-left-color: var(--c-success); }
+
+.dr-cal__chip-time { font-family: var(--font-mono); flex: 0 0 auto; }
+.dr-cal__chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.dr-cal__summary {
+    margin: var(--sp-2) 0 0;
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+}
+
+/* 4.9 窄屏：看板与日历退回可读的最小列数，避免 5 列挤成竖条 */
+@media (max-width: 1200px) {
+    .dr-board__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+    .dr-board__grid { grid-template-columns: minmax(0, 1fr); }
+    .dr-toolbar-sep { display: none; }
+    .dr-cal__cell { min-height: 56px; }
+}

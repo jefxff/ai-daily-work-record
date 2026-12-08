@@ -5,13 +5,7 @@
 信息顺序按「读一条记录」的动线：状态 → 正文 → 进度 → 关键信息表。
 {% endcomment %}
 <div class="dr-meta">
-    {% if record.status == '未完成' %}
-    <span class="dr-status dr-status--todo">{{ record.status }}</span>
-    {% elif record.status == '进行中' %}
-    <span class="dr-status dr-status--doing">{{ record.status }}</span>
-    {% else %}
-    <span class="dr-status dr-status--done">{{ record.status }}</span>
-    {% endif %}
+    <span class="dr-status dr-status--{{ record.status|status_tone }}">{{ record.status }}</span>
     <span class="dr-meta__item dr-meta__item--sep">{{ record.department }}</span>
     <span class="dr-meta__item dr-meta__item--sep"><span class="dr-meta__num">{{ record.record_date|date:'Y-m-d H:i' }}</span></span>
     <span class="dr-meta__item dr-meta__item--sep">编号 <span class="dr-meta__num">#{{ record.id }}</span></span>

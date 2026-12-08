@@ -14,6 +14,8 @@ from . import audit_vocab
 from .audit import log_operation, snapshot
 from .crud import make_delete_view, make_export_view, make_form_view, make_list_view
 from . import insurance_grouping, insurance_services
+from . import daily_status
+from . import stats as record_stats
 from . import customer_ledger_import as ledger_io
 from . import complaint_io
 from . import complaint_weekly
@@ -331,7 +333,7 @@ def daily_record_add(request):
         # 手动处理表单数据
         department = (request.POST.get('department') or '').strip()
         work_content = (request.POST.get('work_content') or '').strip()
-        status = request.POST.get('status') or '未完成'
+        status = request.POST.get('status') or daily_status.STATUS_TODO
         progress_raw = request.POST.get('progress', '0') or '0'
         due_date_raw = (request.POST.get('due_date') or '').strip()
 
@@ -348,7 +350,7 @@ def daily_record_add(request):
         except (TypeError, ValueError):
             errors['progress'] = '工作进度必须为数字'
             progress = 0
-        if status not in ('完成', '进行中', '未完成'):
+        if status not in daily_status.STATUS_VALUES:
             errors['status'] = '工作状态非法'
         # 截至日期：选填，格式 YYYY-MM-DD
         due_date = None
@@ -420,6 +422,14 @@ def daily_record_add(request):
     # 独立新增页：日期及时间由模板显示系统当前时间，需显式传入
     return render(request, 'records/daily_record_form.html', {'now': timezone.now()})
 
+def _daily_record_list_context(request):
+    """列表页额外上下文：筛选下拉选项 + 顶部四张统计卡（全量口径）。"""
+    return {
+        'status_choices': daily_status.STATUS_CHOICES,
+        'dr_kpi': record_stats.daily_record_kpi(request.user),
+    }
+
+
 daily_record_list = make_list_view(
     perm_module='daily_record', template_name='records/daily_record_list.html',
     page_var='records',
@@ -427,7 +437,7 @@ daily_record_list = make_list_view(
     search_fields=['work_content', 'department'],
     filters=[('department', 'department'), ('status', 'status')],
     option_queries={'departments': ('department', lambda request: _my_daily_records(request.user))},
-    extra_context={'status_choices': [('完成', '完成'), ('进行中', '进行中'), ('未完成', '未完成')]},
+    extra_context=_daily_record_list_context,
     # 纯 queryset 视图（model=None）需显式声明排序白名单；默认仍按日期倒序
     sortable=['record_date', 'due_date', 'status', 'progress'],
 )
@@ -441,7 +451,7 @@ def daily_record_edit(request, pk):
     if request.method == 'POST':
         department = (request.POST.get('department') or '').strip()
         work_content = (request.POST.get('work_content') or '').strip()
-        status = request.POST.get('status') or '未完成'
+        status = request.POST.get('status') or daily_status.STATUS_TODO
         progress_raw = request.POST.get('progress', '0') or '0'
         due_date_raw = (request.POST.get('due_date') or '').strip()
 
@@ -457,7 +467,7 @@ def daily_record_edit(request, pk):
         except (TypeError, ValueError):
             errors['progress'] = '工作进度必须为数字'
             progress = record.progress
-        if status not in ('完成', '进行中', '未完成'):
+        if status not in daily_status.STATUS_VALUES:
             errors['status'] = '工作状态非法'
         # 截至日期：选填，格式 YYYY-MM-DD（留空表示清除）
         due_date = None

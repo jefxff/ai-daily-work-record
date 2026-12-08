@@ -314,7 +314,8 @@ def make_list_view(*, perm_module, template_name, page_var, model=None,
                       （不受本次筛选影响，与原实现一致）；
     - option_queries: {context键: (字段名, getter)}，getter(request) -> QuerySet，
                       用于选项来源受数据隔离约束的场景（每日记录部门列表）；
-    - extra_context:  额外固定注入 context（如硬编码的 choices）；
+    - extra_context:  额外注入 context（如硬编码的 choices）；也可以传
+                      request -> dict 的可调用对象，用于按请求实时计算的聚合值；
     - search_param:   搜索 GET 参数名。'search'（默认）时 context 键为 search_term、
                       值不剥离（records 模块语义）；其他值时 context 键与参数同名、
                       值 strip（samples 模块语义，如 keyword）；
@@ -379,7 +380,9 @@ def make_list_view(*, perm_module, template_name, page_var, model=None,
 
         context = {page_var: page, search_key: search_term, **filter_ctx, **options,
                    'sort_field': sort_field, 'sort_dir': sort_dir}
-        context.update(extra_context or {})
+        # extra_context 允许传可调用对象（request -> dict），用于按请求实时计算的
+        # 聚合值（如每日记录的四张统计卡）；传字典时行为与原来完全一致。
+        context.update(extra_context(request) if callable(extra_context) else (extra_context or {}))
         return render(request, template_name, context)
 
     return _list_view

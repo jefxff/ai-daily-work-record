@@ -100,11 +100,18 @@
             if (statusSelect) statusSelect.value = status;
             activatePill(status);
             var next = progressNum ? progressNum.value : 0;
-            if (status === '完成') next = 100;
-            else if (status === '未完成') next = 0;
-            else {
+            // 各状态的固定进度写在胶囊的 data-progress 上（模板一处维护，五态同源）：
+            // 未完成 0 / 待复核 85 / 受阻 20 / 完成 100；进行中保留手填值。
+            var pill = null;
+            for (var i = 0; i < pills.length; i++) {
+                if (pills[i].dataset.status === status) { pill = pills[i]; break; }
+            }
+            var preset = pill && pill.dataset.progress !== undefined ? parseInt(pill.dataset.progress, 10) : NaN;
+            if (status === '进行中') {
                 var cur = clamp(progressNum ? progressNum.value : 0);
                 next = (cur === 0 || cur === 100) ? 50 : cur;
+            } else if (!isNaN(preset)) {
+                next = preset;
             }
             fromStatus = true;
             applyProgress(next, { keepStatus: true });

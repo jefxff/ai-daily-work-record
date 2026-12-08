@@ -61,23 +61,38 @@
         <div class="form-group">
             <label for="status" class="form-label">工作状态 <span class="u-text-danger">*</span></label>
             <div class="dr-status-group">
-                <button type="button" class="dr-status-pill" data-status="未完成" id="pill-unfinished" aria-pressed="false">
+                <button type="button" class="dr-status-pill" data-status="未完成" id="pill-unfinished" data-progress="0" aria-pressed="false">
                     <span class="dr-status-dot"></span>
                     <span>未完成</span>
                 </button>
-                <button type="button" class="dr-status-pill" data-status="进行中" id="pill-progress" aria-pressed="false">
+                <button type="button" class="dr-status-pill" data-status="进行中" id="pill-progress" data-progress="50" aria-pressed="false">
                     <span class="dr-status-dot"></span>
                     <span>进行中</span>
                 </button>
-                <button type="button" class="dr-status-pill" data-status="完成" id="pill-done" aria-pressed="false">
+                <button type="button" class="dr-status-pill" data-status="待复核" id="pill-review" data-progress="85" aria-pressed="false">
+                    <span class="dr-status-dot"></span>
+                    <span>待复核</span>
+                </button>
+                <button type="button" class="dr-status-pill" data-status="受阻" id="pill-blocked" data-progress="20" aria-pressed="false">
+                    <span class="dr-status-dot"></span>
+                    <span>受阻</span>
+                </button>
+                <button type="button" class="dr-status-pill" data-status="完成" id="pill-done" data-progress="100" aria-pressed="false">
                     <span class="dr-status-dot"></span>
                     <span>完成</span>
                 </button>
             </div>
             <select class="form-select dr-status-hidden" id="status" name="status" required tabindex="-1" aria-hidden="true">
-                <option value="完成" {% if record and record.status == '完成' %}selected{% elif not record and form_data.status == '完成' %}selected{% endif %}>完成</option>
+                {% comment %}
+                五态与上方胶囊同序（records/daily_status.py STATUS_CHOICES）。
+                这里不遍历 status_choices：新建/编辑页的 context 里没有这个键，
+                遍历会渲染出空 select，required 校验会直接失败。
+                {% endcomment %}
+                <option value="未完成" {% if record and record.status == '未完成' %}selected{% elif not record and form_data.status == '未完成' %}selected{% elif not record and not form_data.status %}selected{% endif %}>未完成</option>
                 <option value="进行中" {% if record and record.status == '进行中' %}selected{% elif not record and form_data.status == '进行中' %}selected{% endif %}>进行中</option>
-                <option value="未完成" {% if record and record.status == '未完成' %}selected{% elif not record and not form_data.status %}selected{% elif not record and form_data.status == '未完成' %}selected{% endif %}>未完成</option>
+                <option value="待复核" {% if record and record.status == '待复核' %}selected{% elif not record and form_data.status == '待复核' %}selected{% endif %}>待复核</option>
+                <option value="受阻" {% if record and record.status == '受阻' %}selected{% elif not record and form_data.status == '受阻' %}selected{% endif %}>受阻</option>
+                <option value="完成" {% if record and record.status == '完成' %}selected{% elif not record and form_data.status == '完成' %}selected{% endif %}>完成</option>
             </select>
             {% if errors.status %}<div class="form-text u-text-danger">{{ errors.status }}</div>{% endif %}
         </div>
@@ -94,7 +109,7 @@
                 </div>
             </div>
             {# 快捷档位已删：状态胶囊本身就会带出 0 / 50 / 100，五个档位按钮是第三重冗余 #}
-            <p class="dr-field-hint" id="progressHint">切换状态会自动带出 0 / 50 / 100；只有「进行中」需要拖滑杆</p>
+            <p class="dr-field-hint" id="progressHint">切换状态会自动带出 0 / 50 / 85 / 20 / 100；只有「进行中」需要拖滑杆</p>
             {% if errors.progress %}<div class="form-text u-text-danger">{{ errors.progress }}</div>{% endif %}
         </div>
     </div>

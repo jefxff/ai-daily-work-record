@@ -51,10 +51,6 @@
        aria-pressed="{% if status_filter == '未完成' %}true{% else %}false{% endif %}"
        href="{% if status_filter != '未完成' %}{% querystring status='未完成' page=None %}{% else %}{% querystring status=None page=None %}{% endif %}"
        title="{% if status_filter == '未完成' %}取消「未完成」筛选{% else %}只看未完成记录{% endif %}">未完成</a>
-    {% can "daily_record" "create" %}
-    <a href="{% url 'daily_record_add' %}" class="btn-primary">新增记录</a>
-    <span data-col-settings-anchor data-col-settings-position="after"></span>
-    {% endcan %}
     {# 导出类（周报 / 年度总结）收进「导出 ▾」，主行只留一个主操作 #}
     <details class="tb-more">
         <summary class="btn-transparent" role="button" aria-controls="drExportMenu">
@@ -66,6 +62,45 @@
             <a href="{% url 'annual_summary' %}">年度总结</a>
         </div>
     </details>
+    <span class="dr-toolbar-sep" aria-hidden="true"></span>
+    {% comment %}
+    三视图：首屏固定由服务端渲染列表，JS 只负责切换，刷新一定回到列表——
+    否则刷新后停在看板、URL 里却没有视图参数，状态就对不上了。
+    控件复用全站 .seg-tabs 分段控件，不另造一套外观。
+    {% endcomment %}
+    <div class="seg-tabs dr-view-tabs" role="tablist" aria-label="视图切换">
+        <button type="button" role="tab" class="seg-tabs__item is-active" data-view="list" aria-selected="true">列表</button>
+        <button type="button" role="tab" class="seg-tabs__item" data-view="board" aria-selected="false">看板</button>
+        <button type="button" role="tab" class="seg-tabs__item" data-view="calendar" aria-selected="false">日历</button>
+    </div>
+    {% can "daily_record" "create" %}
+    <a href="{% url 'daily_record_add' %}" class="btn-primary">新增记录</a>
+    <span data-col-settings-anchor data-col-settings-position="after"></span>
+    {% endcan %}
+    {% comment %}
+    统计条：留在工具栏卡片内部占满一行，而不是单独做成一块——
+    项目靠 `.page-actions + .table-container` 把工具栏与表格拼成一张卡，
+    中间插一个兄弟节点会把这张卡切断（工具栏失下边框、表格长出自己的圆角）。
+    全量口径，不随筛选变化；口径说明收进 title，不占行高。
+    {% endcomment %}
+    <div class="dr-kpi-strip" aria-label="每日记录全量统计">
+        <div class="home-kpi home-kpi--main dr-kpi" title="本账号全部每日记录，不受筛选影响">
+            <span class="home-kpi__value">{{ dr_kpi.total }}</span>
+            <span class="home-kpi__label">记录总数</span>
+        </div>
+        <div class="home-kpi home-kpi--warning dr-kpi" title="状态为「进行中」的记录">
+            <span class="home-kpi__value">{{ dr_kpi.doing }}</span>
+            <span class="home-kpi__label">进行中</span>
+        </div>
+        <div class="home-kpi home-kpi--danger dr-kpi" title="未完成且已过截至日期，含进行中 / 待复核 / 受阻">
+            <span class="home-kpi__value">{{ dr_kpi.overdue }}</span>
+            <span class="home-kpi__label">逾期未完成</span>
+        </div>
+        <div class="home-kpi dr-kpi" title="已完成 ÷ 全部记录，全量口径">
+            <span class="home-kpi__value">{{ dr_kpi.rate }}<span class="dr-kpi__unit">%</span></span>
+            <span class="home-kpi__label">完成率</span>
+        </div>
+    </div>
 {% endblock %}
 
 {% block content %}
@@ -101,7 +136,7 @@
         </div>
     </div>
     <div class="table-container">
-        <div class="table-responsive" data-wide-table="1">
+        <div class="table-responsive dr-view-pane" data-view-pane="list" data-wide-table="1">
             <div class="hidden-cols-hint">窄屏已隐藏 1 个次要列；需要逐列比对时请横屏或改用桌面端。</div><table class="table-ledger dr-table table--cards table table-sticky table--fixed">
                 {% comment %}
                 列宽由 daily-record.css 的 th:nth-child 预算：短内容列 px 定宽
@@ -125,7 +160,18 @@
                 </thead>
                 <tbody>
                     {% for record in records %}
-                    <tr data-href="{% url 'daily_record_detail' record.id %}">
+                    {# data-* 给看板/日历用：JS 直接读属性建卡片，不去解析单元格文本，列一改也不会静默错位 #}
+                    <tr data-href="{% url 'daily_record_detail' record.id %}"
+                        data-id="{{ record.id }}"
+                        data-status="{{ record.status }}"
+                        data-tone="{{ record.status|status_tone }}"
+                        data-progress="{{ record.progress }}"
+                        data-department="{{ record.department|default:'' }}"
+                        data-content="{{ record.work_content|default:''|truncatechars:120 }}"
+                        data-date="{{ record.record_date|date:'Y-m-d' }}"
+                        data-time="{{ record.record_date|date:'H:i' }}"
+                        data-due="{{ record.due_date|date:'Y-m-d' }}"
+                        data-due-note="{% if record.due_date %}{{ record.due_date|days_until }}{% endif %}">
                         <td data-label="选择" class="dr-check-col">
                             <input type="checkbox" class="dr-row-check" value="{{ record.id }}" data-no-row-click aria-label="选择第 {{ forloop.counter }} 条记录">
                         </td>
@@ -160,13 +206,7 @@
                             {% endif %}
                         </td>
                         <td data-label="工作状态">
-                            {% if record.status == '未完成' %}
-                            <span class="dr-status dr-status--todo">{{ record.status }}</span>
-                            {% elif record.status == '进行中' %}
-                            <span class="dr-status dr-status--doing">{{ record.status }}</span>
-                            {% else %}
-                            <span class="dr-status dr-status--done">{{ record.status }}</span>
-                            {% endif %}
+                            <span class="dr-status dr-status--{{ record.status|status_tone }}">{{ record.status }}</span>
                         </td>
                         <td data-label="工作进度">
                             <div class="progress-cell">
@@ -193,12 +233,20 @@
             </table>
         </div>
 
+        {% comment %}
+        看板与日历由 daily_record_views.js 按当前页记录渲染：首屏仍是一次服务端渲染，
+        切视图不发请求、也不下载第二份数据；翻页与筛选后重建。
+        {% endcomment %}
+        <section class="dr-board dr-view-pane" data-view-pane="board" hidden aria-label="看板视图"></section>
+        <section class="dr-calendar dr-view-pane" data-view-pane="calendar" hidden aria-label="日历视图"></section>
+        <p class="dr-view-note" data-view-note hidden>看板与日历按当前页记录渲染，筛选与翻页后同步更新。</p>
+
         {% include 'records/_pagination.html' with page_obj=records %}
     </div>
 {% endblock %}
 
 {% block extra_css %}
-<link href="{% static 'css/daily-record.css' %}?v=20261108a" rel="stylesheet">
+<link href="{% static 'css/daily-record.css' %}?v=20261208a" rel="stylesheet">
 <style>
     /* 「未完成」快捷筛选：与筛选按钮同款，激活时高亮 */
     .quick-filter-btn.is-active {
@@ -212,4 +260,5 @@
 {% block extra_js %}
 
 <script src="{% static 'js/pages/records/daily_record_list.js' %}?v=20261103b" defer></script>
+<script src="{% static 'js/pages/records/daily_record_views.js' %}?v=20261208a" defer></script>
 {% endblock %}

@@ -7,7 +7,18 @@
 from django import template
 from django.utils import timezone
 
+from ..daily_status import tone as _status_tone
+
 register = template.Library()
+
+
+@register.filter
+def status_tone(value):
+    """工作状态 → 样式后缀（todo / doing / review / blocked / done）。
+
+    列表、详情、弹窗三处共用这一份映射，CSS 类名不再各写一套 if/elif。
+    """
+    return _status_tone(value)
 
 
 @register.filter

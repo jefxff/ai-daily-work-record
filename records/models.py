@@ -6,6 +6,8 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from .daily_status import STATUS_CHOICES as DAILY_STATUS_CHOICES
+
 
 class Decoration(models.Model):
     """装修记录模型"""
@@ -319,7 +321,7 @@ class DailyRecord(models.Model):
     department = models.CharField(max_length=50, verbose_name='提出部门/提出人', null=False, blank=False)
     work_content = models.TextField(verbose_name='工作内容', null=False, blank=False)
     due_date = models.DateField(verbose_name='截至日期', null=True, blank=True)
-    status = models.CharField(max_length=10, verbose_name='工作状态', null=False, blank=False, choices=[('完成', '完成'), ('进行中', '进行中'), ('未完成', '未完成')])
+    status = models.CharField(max_length=10, verbose_name='工作状态', null=False, blank=False, choices=DAILY_STATUS_CHOICES, help_text='五态：未完成 / 进行中 / 待复核 / 受阻 / 完成')
     progress = models.IntegerField(verbose_name='工作进度', null=False, blank=False, default=0, help_text='0-100')
 
     # —— 知识库沉淀（批次 3）：两问一起问，否则没法表达「沉淀，但只给自己看」——
