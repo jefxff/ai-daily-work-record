@@ -905,25 +905,16 @@
 }
 
 /* ============================================================================
-   4. 五态 / 工具栏 / 统计条 / 三视图（2026-12-08）
+   4. 四态 / 工具栏 / 统计条 / 三视图（2026-12-08）
    ----------------------------------------------------------------------------
-   新增的两态（待复核、受阻）只借用 tokens.css 已有的语义令牌：
-   待复核用 --c-info（等别人确认，不是异常），受阻用 --c-borrowed（紫，区别于
-   逾期的红），不引入新色板。所有尺寸走 --sp-*/--fs-*/--r-*，不留字面值。
+   受阻态只借用 tokens.css 已有的语义令牌：--c-borrowed（紫，区别于逾期的红），
+   不引入新色板。所有尺寸走 --sp-*/--fs-*/--r-*，不留字面值。
    ========================================================================== */
 
-/* 4.1 状态徽章补两态 */
-.dr-status--review  { background: var(--c-info-bg);     color: var(--c-info); }
+/* 4.1 状态徽章补受阻态 */
 .dr-status--blocked { background: var(--c-borrowed-bg); color: var(--c-borrowed); }
 
-/* 4.2 状态胶囊补两态（与未完成/进行中/完成同构：只改描边、底色、圆点） */
-.dr-status-pill[data-status="待复核"].is-active {
-    border-color: var(--c-info);
-    background: var(--c-info-bg);
-    color: var(--c-info);
-}
-.dr-status-pill[data-status="待复核"].is-active .dr-status-dot { background: var(--c-info); }
-
+/* 4.2 状态胶囊补受阻态（与未完成/进行中/完成同构：只改描边、底色、圆点） */
 .dr-status-pill[data-status="受阻"].is-active {
     border-color: var(--c-borrowed);
     background: var(--c-borrowed-bg);
@@ -931,10 +922,10 @@
 }
 .dr-status-pill[data-status="受阻"].is-active .dr-status-dot { background: var(--c-borrowed); }
 
-/* 4.2b 五态胶囊：两列栅格里一行放得下五个
-   原来的 min-width: 88px 是按三态写的，加两态后第 5 个会折到第二行，
-   正好落进表单底部 sticky 操作条的遮罩范围（实测 top 834 / 输入框 886）。
-   这里只收窄最小宽度、不动字号与描边，五个仍等宽排在「工作进度」左侧。 */
+/* 4.2b 四态胶囊：两列栅格里一行放得下四个
+   原来的 min-width: 88px 是按三态写的，加态后会折行，正好落进表单底部
+   操作条的范围（实测 top 834 / 输入框 886）。这里只收窄最小宽度、不动字号
+   与描边，四个仍等宽排在「工作进度」左侧。 */
 .dr-status-group { gap: var(--sp-1); }
 .dr-status-group .dr-status-pill { min-width: 64px; padding: 0 8px; gap: 4px; }
 
@@ -1032,15 +1023,61 @@
     color: var(--c-text-tertiary);
 }
 
-/* 4.7 看板：五列等宽，列头带计数，卡片只放「部门 / 内容 / 日期 / 截至 / 进度」
-   不塞操作按钮——点卡片就是进详情，操作留给详情页，避免卡片里三个热区打架。 */
+/* 4.7 看板：默认三列（未完成 / 进行中 / 受阻），完成列收在顶部按钮后面。
+   完成的记录是历史，常驻 1/4 屏宽却很少回看；要回顾时点「显示已完成」再铺开。
+   列头带计数；卡片正文只放「部门 / 内容 / 日期 / 截至 / 进度」，
+   三个图标动作压在卡片右下角，点开在卡内展开面板，不跳详情。 */
 /* 列等高而不是各自高度：空列缩成一小块贴着顶部，旁边一列却有十几张卡时，
-   看板会显得左空右堵；等高后五列共用同一条底边。 */
+   看板会显得左空右堵；等高后各列共用同一条底边。 */
 .dr-board__grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--sp-3);
     align-items: stretch;
+}
+
+/* 展开完成列时多一列；四列只在宽屏成立，窄屏仍按 2/1 列回落（见 4.9） */
+.dr-board__grid--done { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+/* 顶栏：左侧一句当前口径，右侧完成列开关 */
+.dr-board__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-2);
+    margin-bottom: var(--sp-2);
+}
+
+.dr-board__toolbar-hint {
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+}
+
+.dr-board__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-full);
+    background: var(--c-surface);
+    color: var(--c-text-secondary);
+    font-size: var(--fs-xs);
+    cursor: pointer;
+}
+
+.dr-board__toggle svg { width: 13px; height: 13px; }
+
+.dr-board__toggle:hover {
+    border-color: var(--c-primary);
+    color: var(--c-primary);
+}
+
+.dr-board__toggle:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 1px;
 }
 
 .dr-board__col {
@@ -1083,7 +1120,6 @@
 
 .dr-board__col--todo   .dr-board__head { border-bottom-color: var(--c-danger-line); }
 .dr-board__col--doing  .dr-board__head { border-bottom-color: var(--c-warning-line); }
-.dr-board__col--review .dr-board__head { border-bottom-color: var(--c-info-line); }
 .dr-board__col--blocked .dr-board__head { border-bottom-color: var(--c-borrowed-line); }
 .dr-board__col--done   .dr-board__head { border-bottom-color: var(--c-success-line); }
 
@@ -1136,19 +1172,54 @@
 .dr-board__card {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    padding: 8px 10px;
     background: var(--c-surface);
     border: 1px solid var(--c-border);
     border-radius: var(--r-sm);
+    color: var(--c-text);
+}
+
+.dr-board__card:hover { border-color: var(--c-primary); }
+.dr-board__card:focus-within { border-color: var(--c-primary); }
+
+/* 头行：左部门、右快捷动作，同一基线。部门过长先省略，绝不把三个图标挤出卡片。
+   下面一条压到 70% 透明度的发丝线把部门与正文分开——比单纯拉间距更稳，
+   又不会像卡片描边那样重。 */
+.dr-board__card-head {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 10px 6px;
+    cursor: pointer;
+}
+
+.dr-board__card-head::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 1px;
+    background: var(--c-border);
+    opacity: .7;
+}
+
+.dr-board__card-link {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 10px 7px;
     text-decoration: none;
     color: var(--c-text);
 }
 
-.dr-board__card:hover { border-color: var(--c-primary); text-decoration: none; color: var(--c-text); }
-.dr-board__card:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; }
+.dr-board__card-link:hover { text-decoration: none; color: var(--c-text); }
+.dr-board__card-link:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; border-radius: var(--r-sm); }
 
 .dr-board__card-dept {
+    flex: 1 1 auto;
+    min-width: 0;
     font-size: var(--fs-xs);
     color: var(--c-text-tertiary);
     overflow: hidden;
@@ -1179,14 +1250,17 @@
 .dr-board__meta-due { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dr-board__meta-due.is-overdue { color: var(--c-danger); }
 
+/* 底行：进度条吃剩余宽度，百分比与「N 子任务 · N 跟进」固定靠右。
+   计数合成一条而不是两个标签，否则一行放不下会换行，把进度条挤成单独一条。 */
 .dr-board__foot {
     display: flex;
     align-items: center;
-    gap: var(--sp-2);
+    gap: 6px;
 }
 
 .dr-board__bar {
     flex: 1 1 auto;
+    min-width: 28px;
     height: 4px;
     border-radius: var(--r-full);
     background: var(--c-border);
@@ -1207,6 +1281,140 @@
     min-width: 30px;
     text-align: right;
 }
+
+/* 子任务/跟进条数：一条文字，窄列时省略而不是换行 */
+.dr-board__counts {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 三个图标动作：跟在头行右侧，默认只有淡淡的描边色，悬停才转主色。
+   常显而不是 hover 才出现——看板上二十张卡，藏起来的入口没人会去找。 */
+.dr-board__actions {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 2px;
+}
+
+.dr-board__act {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--c-text-tertiary);
+    cursor: pointer;
+}
+
+.dr-board__act svg { width: 15px; height: 15px; }
+
+.dr-board__act:hover {
+    border-color: var(--c-border);
+    background: var(--c-surface-sunken);
+    color: var(--c-primary);
+}
+
+.dr-board__act:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 1px;
+}
+
+/* 卡内面板：不进弹层、不做浮层定位，避免被列体的滚动容器裁掉 */
+.dr-board__pop {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    margin: 0 10px 8px;
+    padding: 8px;
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--r-sm);
+    background: var(--c-surface-sunken);
+}
+
+.dr-board__pop-title {
+    font-size: var(--fs-xs);
+    font-weight: 600;
+    color: var(--c-text-secondary);
+}
+
+.dr-board__pop-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.dr-board__chip {
+    height: 22px;
+    padding: 0 7px;
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-full);
+    background: var(--c-surface);
+    color: var(--c-text-secondary);
+    font-size: var(--fs-xs);
+    line-height: 20px;
+    cursor: pointer;
+}
+
+.dr-board__chip:hover { border-color: var(--c-primary); color: var(--c-primary); }
+.dr-board__chip:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; }
+.dr-board__chip.is-active { border-color: var(--c-primary); background: var(--c-primary-subtle); color: var(--c-primary); }
+
+/* 状态胶囊按列色着色，与看板列头一致，点错列一眼能看出来 */
+.dr-board__chip--todo.is-active    { border-color: var(--c-danger);   background: var(--c-danger-bg);   color: var(--c-danger); }
+.dr-board__chip--doing.is-active   { border-color: var(--c-warning);  background: var(--c-warning-bg);  color: var(--c-warning); }
+.dr-board__chip--blocked.is-active { border-color: var(--c-borrowed); background: var(--c-borrowed-bg); color: var(--c-borrowed); }
+.dr-board__chip--done.is-active    { border-color: var(--c-success);  background: var(--c-success-bg);  color: var(--c-success); }
+
+.dr-board__pop-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.dr-board__pop-row--end { justify-content: flex-end; }
+
+.dr-board__pop-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 26px;
+    padding: 0 6px;
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--r-sm);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-family: inherit;
+    font-size: var(--fs-xs);
+}
+
+.dr-board__pop-input:focus {
+    outline: none;
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 2px var(--c-primary-subtle);
+}
+
+.dr-board__pop-submit {
+    flex: 0 0 auto;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--c-primary);
+    border-radius: var(--r-sm);
+    background: var(--c-primary);
+    color: var(--c-surface);
+    font-size: var(--fs-xs);
+    cursor: pointer;
+}
+
+.dr-board__pop-submit:hover { background: var(--c-primary-hover); border-color: var(--c-primary-hover); }
 
 /* 4.8 日历：周一开头，单元格留最小高度便于扫读；条目按状态色只着左边线，
    不铺底色——一个月里几十个色块会盖掉日期本身。 */
@@ -1316,7 +1524,6 @@
 
 .dr-cal__chip--todo    { border-left-color: var(--c-danger); }
 .dr-cal__chip--doing   { border-left-color: var(--c-warning); }
-.dr-cal__chip--review  { border-left-color: var(--c-info); }
 .dr-cal__chip--blocked { border-left-color: var(--c-borrowed); }
 .dr-cal__chip--done    { border-left-color: var(--c-success); }
 
@@ -1359,11 +1566,14 @@
 
 /* 4.9 窄屏：看板与日历退回可读的最小列数，避免 5 列挤成竖条 */
 @media (max-width: 1200px) {
-    .dr-board__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dr-board__grid,
+    .dr-board__grid--done { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 768px) {
-    .dr-board__grid { grid-template-columns: minmax(0, 1fr); }
+    .dr-board__grid,
+    .dr-board__grid--done { grid-template-columns: minmax(0, 1fr); }
+    .dr-board__toolbar { flex-wrap: wrap; }
     .dr-toolbar-sep { display: none; }
     .dr-cal__cell { min-height: 56px; }
 }
@@ -1395,4 +1605,252 @@
     .dr-cal__chip-time { font-size: 10px; letter-spacing: -0.02em; }
     .dr-cal__chip-text { display: none; }
     .dr-cal__more { font-size: 10px; }
+}
+
+/* ============================================================================
+   5. 项目跟进 / 子任务 / 跟进时间线（2026-12-09）
+   ----------------------------------------------------------------------------
+   对照逐页对比稿把新增区块并进原有卡片与分区，不动顶栏/侧栏，也不造第二套
+   控件语言：颜色、字号、圆角、间距全部取 tokens.css，按钮仍是 .btn / .btn-sm，
+   输入框仍是 .form-control。窄屏按「先折行、后缩列」的顺序退让，不横向溢出。
+   ========================================================================== */
+
+/* 5.1 列表行：部门列下的轻量角标 + 状态列里的快捷完成 */
+.dr-dept-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.dr-dept-cell__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dr-row-flag {
+    display: block;
+    max-width: 100%;
+    padding: 0 var(--sp-1);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    border-radius: var(--r-xs);
+    background: var(--c-primary-subtle);
+    color: var(--c-primary);
+    font-size: var(--fs-xs);
+    line-height: 16px;
+}
+
+.dr-row-status { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.dr-row-complete { display: inline-flex; margin: 0; }
+.dr-row-complete button { padding: 0 var(--sp-1); line-height: 18px; }
+
+/* 深色主题兜底：页面外壳的 body 正文色是固定 #212529，不随 data-theme 变。
+   本模块的卡片/面板大多只声明了字号，颜色全靠继承，深底上就成了一片黑字。
+   在这四个根容器上显式落 --c-text，子元素有自己颜色的（状态徽章、按钮、
+   次要说明）不受影响。 */
+.dr-detail,
+.dr-form,
+.dr-board,
+.dr-calendar {
+    color: var(--c-text);
+}
+
+/* 5.2 详情：主线顺序固定为 状态 → 信息带 → 工作内容 → 项目 → 子任务 → 跟进 */
+.dr-detail-main { display: flex; flex-direction: column; gap: var(--sp-4); }
+.dr-detail-main .dr-meta { margin-bottom: 0; }
+.dr-quick-complete { margin-left: auto; }
+.dr-detail-main .dr-body { margin-bottom: 0; }
+
+.dr-compact-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-5);
+    padding: var(--sp-3) var(--sp-4);
+    background: var(--c-surface-sunken);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+}
+
+.dr-compact-strip__progress { display: inline-flex; align-items: center; gap: var(--sp-2); flex: 0 0 auto; }
+.dr-compact-strip__num { font-family: var(--font-mono); font-size: var(--fs-lg); font-weight: 600; color: var(--c-primary); }
+.dr-compact-strip__num span { font-size: var(--fs-xs); color: var(--c-text-tertiary); }
+.dr-compact-strip__label { font-size: var(--fs-xs); color: var(--c-text-secondary); }
+.dr-compact-strip__track {
+    display: inline-block;
+    width: 72px;
+    height: 5px;
+    overflow: hidden;
+    border-radius: var(--r-full);
+    background: var(--c-border);
+}
+.dr-compact-strip__track > span { display: block; height: 100%; background: var(--c-primary); }
+
+.dr-compact-strip__facts {
+    display: flex;
+    flex: 1 1 320px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px var(--sp-4);
+    min-width: 0;
+    font-size: var(--fs-xs);
+    color: var(--c-text-secondary);
+}
+.dr-compact-strip__facts > span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.dr-compact-strip__facts em { font-style: normal; color: var(--c-text-tertiary); }
+.dr-compact-strip .dr-due { display: inline-flex; flex-direction: row; }
+.dr-compact-strip .dr-due__note::before { display: none; }
+
+.dr-block { padding-top: var(--sp-4); border-top: 1px solid var(--c-divider); }
+.dr-block__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.dr-block__head h2 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.dr-block__hint { font-size: var(--fs-xs); color: var(--c-text-tertiary); }
+.dr-block__empty { margin: 0; font-size: var(--fs-xs); color: var(--c-text-tertiary); }
+.dr-link { color: var(--c-primary); font-size: var(--fs-xs); text-decoration: none; }
+
+.dr-project-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+}
+.dr-project-row__name { font-weight: 600; }
+.dr-project-row__track { flex: 1 1 120px; height: 5px; overflow: hidden; border-radius: var(--r-full); background: var(--c-border); }
+.dr-project-row__track > span { display: block; height: 100%; background: var(--c-primary); }
+.dr-project-row b { font-family: var(--font-mono); }
+
+/* 5.3 子任务行 + 就地编辑（用原生 details，不另加弹窗层） */
+.dr-subtask-list { display: flex; flex-direction: column; }
+.dr-subtask-row {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr) auto 96px 40px auto;
+    align-items: center;
+    gap: var(--sp-3);
+    padding: var(--sp-2) 0;
+    border-bottom: 1px solid var(--c-divider);
+}
+.dr-subtask-row__no { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--c-text-tertiary); }
+.dr-subtask-row__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.dr-subtask-row__track { height: 5px; overflow: hidden; border-radius: var(--r-full); background: var(--c-border); }
+.dr-subtask-row__track > span { display: block; height: 100%; background: var(--c-primary); }
+.dr-subtask-row b { font-family: var(--font-mono); font-size: var(--fs-xs); text-align: right; }
+
+.dr-inline-form { grid-column: 1 / -1; }
+.dr-inline-form--add { margin-top: var(--sp-3); }
+/* 行内编辑入口用文字链而非按钮：每行再挂一枚描边按钮会把子任务列表变成按钮墙 */
+.dr-inline-form > summary {
+    display: inline-flex;
+    align-items: center;
+    color: var(--c-primary);
+    font-size: var(--fs-xs);
+    line-height: 20px;
+    cursor: pointer;
+    list-style: none;
+}
+.dr-inline-form > summary::-webkit-details-marker { display: none; }
+.dr-inline-form > summary:hover { text-decoration: underline; }
+.dr-inline-form[open] > summary { font-weight: 600; }
+.dr-inline-form form { padding-top: var(--sp-3); }
+.dr-inline-form__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
+.dr-inline-form__grid label { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: var(--fs-xs); color: var(--c-text-secondary); }
+.dr-inline-form__wide { grid-column: 1 / -1; }
+.dr-inline-form__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+
+/* 5.4 时间线：一条竖线串起项目与子任务的跟进 */
+.dr-timeline { margin: 0; padding: 0; list-style: none; }
+.dr-timeline__item { position: relative; margin-left: var(--sp-1); padding: 0 0 var(--sp-3) var(--sp-4); border-left: 1px solid var(--c-border); }
+.dr-timeline__item:last-child { border-left-color: transparent; padding-bottom: 0; }
+.dr-timeline__dot {
+    position: absolute;
+    top: 4px;
+    left: -5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--c-primary);
+    box-shadow: 0 0 0 2px var(--c-surface);
+}
+.dr-timeline__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); font-size: var(--fs-xs); color: var(--c-text-secondary); }
+.dr-timeline__body { min-width: 0; }
+.dr-timeline__body p { margin: var(--sp-1) 0 0; font-size: var(--fs-sm); line-height: 1.7; word-break: break-word; }
+.dr-tag { padding: 0 var(--sp-1); border-radius: var(--r-xs); background: var(--c-surface-sunken); color: var(--c-text-secondary); font-size: var(--fs-xs); line-height: 18px; }
+.dr-tag--info { background: var(--c-info-bg); color: var(--c-info); }
+.dr-simple-hint { margin: 0; padding: var(--sp-3); border: 1px dashed var(--c-border); border-radius: var(--r-md); background: var(--c-surface-sunken); font-size: var(--fs-xs); color: var(--c-text-tertiary); }
+
+/* 5.5 表单里的项目跟进与子任务编辑器 */
+.dr-project-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-4); align-items: end; }
+.dr-project-form .form-group { margin-bottom: 0; }
+.dr-project-form__hint { margin-top: var(--sp-2); }
+.dr-subtask-editor { margin-top: var(--sp-4); }
+.dr-subtask-editor__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.dr-subtask-editor__title { font-size: var(--fs-sm); font-weight: 600; }
+.dr-subtask-editor__labels,
+.dr-subtask-editor__row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 0.7fr) 80px minmax(0, 1fr) 28px;
+    gap: var(--sp-2);
+    align-items: center;
+}
+.dr-subtask-editor__labels { font-size: var(--fs-xs); color: var(--c-text-tertiary); }
+.dr-subtask-editor__row + .dr-subtask-editor__row { margin-top: var(--sp-2); }
+.dr-subtask-editor__row .form-control { min-width: 0; }
+
+/* 5.5b 详情页快捷标记进度：未完成记录才有，四态按钮各自带默认进度。
+   复用 .dr-status-pill 的令牌与色系，只压高度、去 flex:1，避免撑成一整行。 */
+.dr-quick-progress {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px solid var(--c-border);
+    border-radius: var(--r-md);
+    background: var(--c-surface);
+}
+.dr-quick-progress__label {
+    font-size: var(--fs-xs);
+    color: var(--c-text-tertiary);
+    white-space: nowrap;
+}
+.dr-quick-progress__item { display: inline-flex; margin: 0; }
+.dr-quick-progress__btn { flex: 0 0 auto; min-width: 0; min-height: 26px; padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+
+/* 5.6 窄屏退让：先折行，后缩列；不允许任何新增区块横向顶出视口 */
+@media (max-width: 900px) {
+    .dr-project-form { grid-template-columns: minmax(0, 1fr); }
+    .dr-inline-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+    .dr-quick-complete { margin-left: 0; }
+    .dr-compact-strip__facts { flex-basis: 100%; }
+    .dr-subtask-row { grid-template-columns: 28px minmax(0, 1fr) auto; row-gap: var(--sp-1); }
+    .dr-subtask-row__track { grid-column: 2 / 3; }
+    .dr-subtask-row b { grid-column: 3 / 4; }
+    .dr-inline-form__grid { grid-template-columns: minmax(0, 1fr); }
+    .dr-subtask-editor__labels { display: none; }
+    .dr-subtask-editor__row { grid-template-columns: minmax(0, 1fr) 28px; }
+    .dr-subtask-editor__row > input:not([type="hidden"]),
+    .dr-subtask-editor__row > select { grid-column: 1 / -1; }
+    .dr-subtask-editor__row > button { grid-column: 2; grid-row: 1; }
+}
+
+/* 完成态编辑表单：状态、进度与子任务被锁定，只留一句说明。 */
+.dr-locked-hint {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    padding: var(--sp-2) var(--sp-3);
+    border: 1px dashed var(--c-border);
+    border-radius: var(--r-md);
+    background: var(--c-surface-sunken);
+    color: var(--c-text-secondary);
+    font-size: var(--fs-xs);
 }

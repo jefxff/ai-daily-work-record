@@ -1,14 +1,15 @@
 from django.contrib import messages
 from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
-from django.http import HttpResponse, JsonResponse, HttpResponseBadRequest, Http404
+from django.http import HttpResponse, JsonResponse, HttpResponseBadRequest, HttpResponseForbidden, Http404
 from django.views.decorators.http import require_POST
 from django.template.loader import render_to_string
+from django.db import transaction
 from django.db.models import Count, F, Q
 from django.db.models.functions import TruncDate
 from datetime import date, datetime, timedelta
 import json
-from .models import Decoration, CustomerCredit, CustomerComplaint, CustomerCreditDoc, CustomerLedger, CustomerType, Regulation, PriceEvaluation, DailyRecord, MetalPrice, Insurance, Complaint, OperationLog
+from .models import Decoration, CustomerCredit, CustomerComplaint, CustomerCreditDoc, CustomerLedger, CustomerType, Regulation, PriceEvaluation, DailyRecord, DailySubtask, DailyFollowup, MetalPrice, Insurance, Complaint, OperationLog
 from .forms import DecorationForm, CustomerCreditForm, CustomerComplaintForm, CustomerComplaintClosureForm, CustomerLedgerForm, RegulationForm, PriceEvaluationForm, InsuranceForm, ComplaintForm
 from . import audit_vocab
 from .audit import log_operation, snapshot
@@ -324,6 +325,133 @@ price_evaluation_export = make_export_view(
 
 
 # 每日记录视图
+def _clamp_progress(raw, default=0):
+    try:
+        return max(0, min(100, int(raw)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _progress_for_status(status, raw, default=0):
+    """状态带出进度，与主表单 applyStatus 同一口径。
+
+    三个固定态（未完成/受阻/完成）的进度由状态唯一确定；
+    「进行中」保留手填值，只有落在 0/100 两个端点时才落到 50。
+    服务端兜底，脚本未执行或绕过前端提交也不会存下「完成 0%」这类组合。
+    """
+    progress = _clamp_progress(raw, default)
+    if status == daily_status.STATUS_DOING:
+        return 50 if progress in (0, 100) else progress
+    preset = daily_status.default_progress(status)
+    return preset if preset is not None else progress
+
+
+def _subtasks_from_post(request):
+    """把表单里的并行数组还原成行，校验失败时原样带回，不让用户重填子任务。"""
+    ids = request.POST.getlist('subtask_id[]')
+    titles = request.POST.getlist('subtask_title[]')
+    statuses = request.POST.getlist('subtask_status[]')
+    progresses = request.POST.getlist('subtask_progress[]')
+    parents = request.POST.getlist('subtask_parent[]')
+    rows = []
+    for i, title in enumerate(titles):
+        if not (title or '').strip():
+            continue
+        status = statuses[i] if i < len(statuses) and statuses[i] in daily_status.STATUS_VALUES else daily_status.STATUS_TODO
+        rows.append({
+            'id': ids[i] if i < len(ids) else '',
+            'title': title.strip(),
+            'status': status,
+            'progress': _progress_for_status(status, progresses[i] if i < len(progresses) else 0),
+            'parent': parents[i] if i < len(parents) else '',
+        })
+    return rows
+
+
+def _sync_subtasks_from_form(request, record):
+    """保存子任务行：有 id 的更新、新增的创建、被删掉的行移除。全部限定在本人记录内。"""
+    existing = {obj.pk: obj for obj in DailySubtask.objects.filter(record=record, user=request.user)}
+    seen = set()
+    for order, row in enumerate(_subtasks_from_post(request)):
+        obj = None
+        if row['id'].isdigit():
+            obj = existing.get(int(row['id']))
+        parent = None
+        if row['parent'].isdigit():
+            parent = existing.get(int(row['parent']))
+        fields = {
+            'title': row['title'], 'status': row['status'],
+            'progress': row['progress'], 'sort_order': order,
+            'parent': parent,
+        }
+        if obj:
+            for key, value in fields.items():
+                setattr(obj, key, value)
+            obj.save(update_fields=list(fields) + ['updated_at'])
+        else:
+            obj = DailySubtask.objects.create(user=request.user, record=record, **fields)
+        seen.add(obj.pk)
+    DailySubtask.objects.filter(record=record, user=request.user).exclude(pk__in=seen).delete()
+
+
+def _sync_project_followup(request, record, enabled):
+    """勾选「同步为项目跟进」时维护 source=record 的那一条，编辑不会重复追加。"""
+    if not enabled:
+        return
+    content = (record.work_content or '').strip()
+    if not content:
+        return
+    followup = DailyFollowup.objects.filter(
+        record=record, user=request.user, source='record').first()
+    if followup:
+        followup.content = content
+        followup.status = record.status
+        followup.progress = record.progress
+        followup.subtask = None
+        followup.save(update_fields=['content', 'status', 'progress', 'subtask'])
+    else:
+        DailyFollowup.objects.create(
+            user=request.user, record=record, content=content,
+            status=record.status, progress=record.progress, source='record')
+
+
+def _form_subtask_rows(record):
+    """编辑页把子任务模型拍平成与校验失败回显一致的行字典。"""
+    return [{
+        'id': task.pk, 'title': task.title, 'status': task.status,
+        'progress': task.progress, 'parent': task.parent_id or '',
+    } for task in record.subtasks.all()]
+
+
+def _daily_form_extras(request):
+    """表单里「关联项目」的输入建议：只取本人已用过的名称，不建共享项目表。"""
+    return {
+        'project_options': list(DailyRecord.objects.filter(user=request.user)
+                                .exclude(project_name='')
+                                .order_by('project_name')
+                                .values_list('project_name', flat=True).distinct()[:30])
+    }
+
+
+def _daily_detail_context(record):
+    """详情页共用的两块数据：子任务与合并时间线。归属由 record 已经校验过。"""
+    subtasks = list(DailySubtask.objects.filter(
+        record=record, user=record.user).select_related('parent').order_by('sort_order', 'id'))
+    followups = list(DailyFollowup.objects.filter(
+        record=record, user=record.user).select_related('subtask'))
+    # 关联项目的进度取顶层子任务均值；没有子任务时沿用记录本身的进度。
+    top = [t for t in subtasks if t.parent_id is None]
+    project_progress = (round(sum(t.progress for t in top) / len(top))
+                        if top else record.progress)
+    return {
+        'subtasks': subtasks,
+        'followups': followups,
+        'subtask_count': len(subtasks),
+        'project_progress': project_progress,
+        'status_choices': daily_status.STATUS_CHOICES,
+    }
+
+
 @perm_required("daily_record", "create")
 def daily_record_add(request):
     """新增每日记录视图"""
@@ -336,6 +464,9 @@ def daily_record_add(request):
         status = request.POST.get('status') or daily_status.STATUS_TODO
         progress_raw = request.POST.get('progress', '0') or '0'
         due_date_raw = (request.POST.get('due_date') or '').strip()
+        project_name = (request.POST.get('project_name') or '').strip()[:100]
+        sync_followup = request.POST.get('project_sync_followup') == 'on'
+        subtask_rows = _subtasks_from_post(request)
 
         # 校验
         errors = {}
@@ -367,25 +498,33 @@ def daily_record_add(request):
                     'record': None,
                     'now': timezone.now(),
                     'errors': errors,
-                    'form_data': {'department': department, 'work_content': work_content, 'status': status, 'progress': progress_raw, 'due_date': due_date_raw},
+                    'form_data': {'department': department, 'work_content': work_content, 'status': status, 'progress': progress_raw, 'due_date': due_date_raw, 'project_name': project_name, 'sync_followup': sync_followup},
+                    'subtasks': subtask_rows, 'sync_followup': sync_followup,
+                    **_daily_form_extras(request),
                 }, request=request)
                 return JsonResponse({'ok': False, 'html': html}, status=422)
             # 独立页非 AJAX 回退：把用户输入与当前时间带回去，否则校验失败会清空整张表单
             return render(request, 'records/daily_record_form.html', {
                 'now': timezone.now(),
                 'errors': errors,
-                'form_data': {'department': department, 'work_content': work_content, 'status': status, 'progress': progress_raw, 'due_date': due_date_raw},
+                'form_data': {'department': department, 'work_content': work_content, 'status': status, 'progress': progress_raw, 'due_date': due_date_raw, 'project_name': project_name, 'sync_followup': sync_followup},
+                'subtasks': subtask_rows, 'sync_followup': sync_followup,
+                **_daily_form_extras(request),
             })
 
         # 创建并保存记录（归属绑定当前用户，服务端强制，忽略前端提交的归属字段）
-        record = DailyRecord.objects.create(
-            user=request.user,
-            department=department,
-            work_content=work_content,
-            due_date=due_date,
-            status=status,
-            progress=progress
-        )
+        with transaction.atomic():
+            record = DailyRecord.objects.create(
+                user=request.user,
+                department=department,
+                work_content=work_content,
+                due_date=due_date,
+                status=status,
+                progress=progress,
+                project_name=project_name,
+            )
+            _sync_subtasks_from_form(request, record)
+            _sync_project_followup(request, record, sync_followup)
         log_operation(request, '每日记录', '新增', '[每日记录]下的新记录',
                       f'新增每日记录: {work_content}', after=snapshot(record))
         # 知识库沉淀（批次 3）：表单两问（要不要沉淀/给谁看）；失败只记日志不影响主流程
@@ -417,10 +556,16 @@ def daily_record_add(request):
             'now': timezone.now(),
             'errors': {},
             'form_data': {},
+            'subtasks': [],
+            'sync_followup': True,
+            **_daily_form_extras(request),
         }, request=request)
         return JsonResponse({'ok': True, 'html': html})
     # 独立新增页：日期及时间由模板显示系统当前时间，需显式传入
-    return render(request, 'records/daily_record_form.html', {'now': timezone.now()})
+    return render(request, 'records/daily_record_form.html', {
+        'now': timezone.now(), 'subtasks': [], 'sync_followup': True,
+        **_daily_form_extras(request),
+    })
 
 def _daily_record_list_context(request):
     """列表页额外上下文：筛选下拉选项 + 顶部四张统计卡（全量口径）。"""
@@ -433,8 +578,10 @@ def _daily_record_list_context(request):
 daily_record_list = make_list_view(
     perm_module='daily_record', template_name='records/daily_record_list.html',
     page_var='records',
-    queryset=lambda request: _my_daily_records(request.user).order_by('-record_date'),
-    search_fields=['work_content', 'department'],
+    queryset=lambda request: _my_daily_records(request.user).order_by('-record_date')
+        .annotate(subtask_count=Count('subtasks', distinct=True),
+                  followup_count=Count('followups', distinct=True)),
+    search_fields=['work_content', 'department', 'project_name'],
     filters=[('department', 'department'), ('status', 'status')],
     option_queries={'departments': ('department', lambda request: _my_daily_records(request.user))},
     extra_context=_daily_record_list_context,
@@ -459,7 +606,9 @@ def daily_record_board_data(request):
     口径与列表页一致：只看当前用户，筛选参数同名同义（search / department /
     status），分页与排序不影响结果。
     """
-    qs = _my_daily_records(request.user).order_by('-record_date')
+    qs = _my_daily_records(request.user).order_by('-record_date').annotate(
+        subtask_count=Count('subtasks', distinct=True),
+        followup_count=Count('followups', distinct=True))
 
     search_term = request.GET.get('search', '')
     if search_term:
@@ -483,12 +632,16 @@ def daily_record_board_data(request):
             'tone': daily_status.tone(record.status),
             'progress': record.progress,
             'department': record.department or '',
+            'projectName': record.project_name or '',
+            'subtaskCount': record.subtask_count,
+            'followupCount': record.followup_count,
             'content': (record.work_content or '')[:120],
             'date': local_dt.strftime('%Y-%m-%d'),
             'time': local_dt.strftime('%H:%M'),
             'due': record.due_date.strftime('%Y-%m-%d') if record.due_date else '',
             'dueNote': (record.due_date - today).days if record.due_date else None,
             'href': reverse('daily_record_detail', args=[record.id]),
+            'actionUrl': reverse('daily_record_board_action', args=[record.id]),
         })
 
     return JsonResponse({
@@ -503,6 +656,9 @@ def daily_record_edit(request, pk):
     """编辑每日记录视图"""
     from django.http import JsonResponse
     record = _get_my_record(request, pk)
+    # 完成态是终点：状态/进度不可回退，子任务不可再增删改。
+    # 其余字段（工作内容、部门、截至日期、知识库范围）仍允许修正。
+    record_locked = record.status == daily_status.STATUS_DONE
     is_ajax = request.headers.get('x-requested-with') == 'XMLHttpRequest'
     if request.method == 'POST':
         department = (request.POST.get('department') or '').strip()
@@ -510,6 +666,17 @@ def daily_record_edit(request, pk):
         status = request.POST.get('status') or daily_status.STATUS_TODO
         progress_raw = request.POST.get('progress', '0') or '0'
         due_date_raw = (request.POST.get('due_date') or '').strip()
+        project_name = (request.POST.get('project_name') or '').strip()[:100]
+        sync_followup = request.POST.get('project_sync_followup') == 'on'
+        if record_locked:
+            # 完成态忽略前端提交的状态、进度与子任务行，只保留原值用于回显。
+            status = daily_status.STATUS_DONE
+            progress_raw = '100'
+            project_name = record.project_name
+            sync_followup = False
+            subtask_rows = _form_subtask_rows(record)
+        else:
+            subtask_rows = _subtasks_from_post(request)
 
         errors = {}
         if not department:
@@ -542,21 +709,34 @@ def daily_record_edit(request, pk):
                 if 'due_date' not in errors:
                     record.due_date = due_date
                 from django.template.loader import render_to_string
+                record.project_name = project_name
                 html = render_to_string('records/daily_record_form_modal.html', {
                     'record': record,
                     'errors': errors,
+                    'subtasks': subtask_rows,
+                    'sync_followup': sync_followup,
+                    **_daily_form_extras(request),
                 }, request=request)
                 return JsonResponse({'ok': False, 'html': html}, status=422)
-            return render(request, 'records/daily_record_form.html', {'record': record, 'errors': errors})
+            return render(request, 'records/daily_record_form.html', {
+                'record': record, 'errors': errors,
+                'subtasks': subtask_rows, 'sync_followup': sync_followup,
+                **_daily_form_extras(request),
+            })
 
         # 写入
         before_snap = snapshot(record)
-        record.department = department
-        record.work_content = work_content
-        record.status = status
-        record.progress = progress
-        record.due_date = due_date
-        record.save()
+        with transaction.atomic():
+            record.department = department
+            record.work_content = work_content
+            record.status = status
+            record.progress = progress
+            record.due_date = due_date
+            record.project_name = project_name
+            record.save()
+            if not record_locked:
+                _sync_subtasks_from_form(request, record)
+            _sync_project_followup(request, record, sync_followup)
         log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
                       f'编辑每日记录: {record.work_content}',
                       before=before_snap, after=snapshot(record))
@@ -575,17 +755,271 @@ def daily_record_edit(request, pk):
         html = render_to_string('records/daily_record_form_modal.html', {
             'record': record,
             'errors': {},
+            'subtasks': _form_subtask_rows(record),
+            'sync_followup': DailyFollowup.objects.filter(
+                record=record, user=request.user, source='record').exists(),
+            **_daily_form_extras(request),
         }, request=request)
         return JsonResponse({'ok': True, 'html': html})
-    return render(request, 'records/daily_record_form.html', {'record': record})
+    return render(request, 'records/daily_record_form.html', {
+        'record': record,
+        'subtasks': _form_subtask_rows(record),
+        'sync_followup': DailyFollowup.objects.filter(
+            record=record, user=request.user, source='record').exists(),
+        **_daily_form_extras(request),
+    })
 
 @perm_required("daily_record", "read")
 def daily_record_detail(request, pk):
     """每日记录详情视图"""
     record = _get_my_record(request, pk)
+    context = {'record': record, **_daily_detail_context(record)}
     if _is_ajax(request):
-        return _modal_detail(request, 'records/_daily_record_detail_modal.html', {'record': record})
-    return render(request, 'records/daily_record_detail.html', {'record': record})
+        return _modal_detail(request, 'records/_daily_record_detail_modal.html', context)
+    return render(request, 'records/daily_record_detail.html', context)
+
+
+def _daily_redirect_back(request, fallback_url):
+    """表单里的 next 只允许站内绝对路径，避免被借去做开放跳转。"""
+    target = (request.POST.get('next') or '').strip()
+    return redirect(target if target.startswith('/') and not target.startswith('//') else fallback_url)
+
+
+def _my_subtask(request, record, pk):
+    return get_object_or_404(DailySubtask, pk=pk, record=record, user=request.user)
+
+
+@perm_required("daily_record", "update")
+@require_POST
+def daily_record_quick_complete(request, pk):
+    """无子任务/跟进的简单事项：一键结束，状态与进度同时落位。"""
+    record = _get_my_record(request, pk)
+    if record.status != daily_status.STATUS_DONE or record.progress < 100:
+        before = snapshot(record)
+        record.status = daily_status.STATUS_DONE
+        record.progress = 100
+        record.save(update_fields=['status', 'progress'])
+        log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                      '标记完成', before=before, after=snapshot(record))
+    return _daily_redirect_back(request, reverse('daily_record_detail', args=[pk]))
+
+
+@perm_required("daily_record", "update")
+@require_POST
+def daily_record_quick_progress(request, pk):
+    """详情页快捷标记进度：状态与进度同时落位，按五态默认值带出。
+
+    只接受未完成的记录；完成态是终点，不能再回退或改进度。
+    """
+    record = _get_my_record(request, pk)
+    if record.status == daily_status.STATUS_DONE:
+        return _locked_record_response(request)
+    status = request.POST.get('status')
+    if status not in daily_status.STATUS_VALUES or status == daily_status.STATUS_DONE:
+        return _daily_redirect_back(request, reverse('daily_record_detail', args=[pk]))
+    progress = _progress_for_status(status, 0)
+    if record.status != status or record.progress != progress:
+        before = snapshot(record)
+        record.status = status
+        record.progress = progress
+        record.save(update_fields=['status', 'progress'])
+        log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                      f'快捷标记进度: {status} {progress}%', before=before, after=snapshot(record))
+    return _daily_redirect_back(request, reverse('daily_record_detail', args=[pk]))
+
+
+def _locked_record_response(request):
+    """完成态写入被拒绝：弹窗走 JSON，整页给 403，不留模糊的静默成功。"""
+    message = '记录已完成，不能再修改进度、子任务或写跟进'
+    if _is_ajax(request):
+        return JsonResponse({'ok': False, 'message': message}, status=403)
+    return HttpResponseForbidden(message)
+
+
+@perm_required("daily_record", "update")
+@require_POST
+def daily_record_board_action(request, pk):
+    """看板卡片的三个快捷动作，统一走一个 JSON 端点。
+
+    - action=status：换状态，进度按四态默认值带出；
+    - action=progress：只给百分比。0 回「未完成」、100 记「完成」、其余「进行中」，
+      否则会留下「未完成 60%」这种自相矛盾的组合。与 action=status 同属
+      「更新状态与进度」这一个图标，不再单独占一个入口；
+    - action=subtask：追加一条子任务，状态继承记录当前状态，便于卡片上直接拆活；
+    - action=followup：追加一条跟进，顺带记下当时的记录状态与进度，
+      时间线上才看得出「这条跟进是在什么局面下写的」。
+
+    完成态一律 403：完成是终点，进度、子任务、跟进都已锁定，看板不开口子。
+    """
+    record = _get_my_record(request, pk)
+    if record.status == daily_status.STATUS_DONE:
+        return _locked_record_response(request)
+
+    action = (request.POST.get('action') or '').strip()
+    message = ''
+    before = snapshot(record)
+
+    if action == 'progress':
+        pct = _clamp_progress(request.POST.get('progress'), record.progress)
+        if pct <= 0:
+            status = daily_status.STATUS_TODO
+        elif pct >= 100:
+            status = daily_status.STATUS_DONE
+            pct = 100
+        else:
+            status = daily_status.STATUS_DOING
+        if (record.status, record.progress) != (status, pct):
+            record.status = status
+            record.progress = pct
+            record.save(update_fields=['status', 'progress'])
+            message = f'进度更新为 {pct}%'
+
+    elif action == 'status':
+        status = request.POST.get('status')
+        if status not in daily_status.STATUS_VALUES:
+            return JsonResponse({'ok': False, 'message': '状态不存在'}, status=400)
+        progress = _progress_for_status(status, 0)
+        if (record.status, record.progress) != (status, progress):
+            record.status = status
+            record.progress = progress
+            record.save(update_fields=['status', 'progress'])
+            message = f'状态更新为 {status}'
+
+    elif action == 'subtask':
+        title = (request.POST.get('title') or '').strip()
+        if not title:
+            return JsonResponse({'ok': False, 'message': '子任务名称不能为空'}, status=400)
+        status = record.status if record.status in (
+            daily_status.STATUS_TODO, daily_status.STATUS_DOING, daily_status.STATUS_BLOCKED
+        ) else daily_status.STATUS_TODO
+        order = DailySubtask.objects.filter(record=record, user=request.user).count()
+        subtask = DailySubtask.objects.create(
+            user=request.user, record=record, title=title[:200], status=status,
+            progress=_progress_for_status(status, 0), sort_order=order,
+        )
+        message = f'已添加子任务：{subtask.title}'
+        log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                      message, after=snapshot(subtask))
+
+    elif action == 'followup':
+        content = (request.POST.get('content') or '').strip()
+        if not content:
+            return JsonResponse({'ok': False, 'message': '跟进内容不能为空'}, status=400)
+        followup = DailyFollowup.objects.create(
+            user=request.user, record=record,
+            content=content[:2000],
+            status=record.status,
+            progress=record.progress,
+            source='manual',
+        )
+        message = '已记录跟进'
+        log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                      message, after=snapshot(followup))
+    else:
+        return JsonResponse({'ok': False, 'message': '未知操作'}, status=400)
+
+    if action in ('progress', 'status'):
+        log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                      message, before=before, after=snapshot(record))
+
+    return JsonResponse({
+        'ok': True,
+        'message': message,
+        'status': record.status,
+        'progress': record.progress,
+        'subtaskCount': DailySubtask.objects.filter(record=record, user=request.user).count(),
+        'followupCount': DailyFollowup.objects.filter(record=record, user=request.user).count(),
+    })
+
+
+@perm_required("daily_record", "update")
+@require_POST
+def daily_record_subtask_add(request, pk):
+    record = _get_my_record(request, pk)
+    if record.status == daily_status.STATUS_DONE:
+        return _locked_record_response(request)
+    title = (request.POST.get('title') or '').strip()
+    if title:
+        parent_id = request.POST.get('parent') or ''
+        parent = DailySubtask.objects.filter(
+            pk=parent_id, record=record, user=request.user).first() if parent_id.isdigit() else None
+        order = DailySubtask.objects.filter(record=record, user=request.user).count()
+        status = request.POST.get('status') if request.POST.get('status') in daily_status.STATUS_VALUES else daily_status.STATUS_TODO
+        subtask = DailySubtask.objects.create(
+            user=request.user, record=record, title=title[:200], parent=parent,
+            status=status,
+            progress=_progress_for_status(status, request.POST.get('progress'), 0),
+            sort_order=order,
+        )
+        log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                      f'追加子任务: {subtask.title}', after=snapshot(subtask))
+    return _daily_redirect_back(request, reverse('daily_record_detail', args=[pk]))
+
+
+@perm_required("daily_record", "update")
+@require_POST
+def daily_record_subtask_edit(request, pk, subtask_pk):
+    record = _get_my_record(request, pk)
+    if record.status == daily_status.STATUS_DONE:
+        return _locked_record_response(request)
+    subtask = _my_subtask(request, record, subtask_pk)
+    title = (request.POST.get('title') or '').strip()
+    if title:
+        parent_id = request.POST.get('parent') or ''
+        parent = None
+        if parent_id.isdigit() and int(parent_id) != subtask.pk:
+            parent = DailySubtask.objects.filter(
+                pk=parent_id, record=record, user=request.user).first()
+        before = snapshot(subtask)
+        subtask.title = title[:200]
+        subtask.status = request.POST.get('status') if request.POST.get('status') in daily_status.STATUS_VALUES else subtask.status
+        subtask.progress = _progress_for_status(subtask.status, request.POST.get('progress'), subtask.progress)
+        subtask.parent = parent
+        subtask.save()
+        log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                      f'编辑子任务: {subtask.title}', before=before, after=snapshot(subtask))
+    return _daily_redirect_back(request, reverse('daily_record_detail', args=[pk]))
+
+
+@perm_required("daily_record", "update")
+@require_POST
+def daily_record_subtask_delete(request, pk, subtask_pk):
+    record = _get_my_record(request, pk)
+    if record.status == daily_status.STATUS_DONE:
+        return _locked_record_response(request)
+    subtask = _my_subtask(request, record, subtask_pk)
+    before = snapshot(subtask)
+    title = subtask.title
+    subtask.delete()
+    log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                  f'删除子任务: {title}', before=before)
+    return _daily_redirect_back(request, reverse('daily_record_detail', args=[pk]))
+
+
+@perm_required("daily_record", "update")
+@require_POST
+def daily_record_followup_add(request, pk):
+    record = _get_my_record(request, pk)
+    if record.status == daily_status.STATUS_DONE:
+        return _locked_record_response(request)
+    content = (request.POST.get('content') or '').strip()
+    if content:
+        subtask_id = request.POST.get('subtask') or ''
+        subtask = None
+        if subtask_id.isdigit():
+            subtask = DailySubtask.objects.filter(
+                pk=subtask_id, record=record, user=request.user).first()
+        raw_progress = (request.POST.get('progress') or '').strip()
+        followup = DailyFollowup.objects.create(
+            user=request.user, record=record, subtask=subtask,
+            content=content[:2000],
+            status=request.POST.get('status') if request.POST.get('status') in daily_status.STATUS_VALUES else '',
+            progress=_clamp_progress(raw_progress, 0) if raw_progress else None,
+            source='manual',
+        )
+        log_operation(request, '每日记录', '更新', f'[每日记录]下的记录#{record.id}',
+                      '写跟进', after=snapshot(followup))
+    return _daily_redirect_back(request, reverse('daily_record_detail', args=[pk]))
 
 
 @perm_required("daily_record", "read")

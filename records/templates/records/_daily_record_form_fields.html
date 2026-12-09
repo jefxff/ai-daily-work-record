@@ -54,9 +54,17 @@
     <div class="dr-section-head">
         <span class="dr-section-head__no">03</span>
         <span class="dr-section-head__title">工作进展</span>
-        <span class="dr-section-head__hint">选状态会自动补进度，也可直接拖滑杆</span>
+        <span class="dr-section-head__hint">{% if record and record.status == '完成' %}已完成记录不可修改{% else %}选状态会自动补进度，也可直接拖滑杆{% endif %}</span>
     </div>
 
+    {% if record and record.status == '完成' %}
+    <div class="dr-locked-hint">
+        <span class="dr-status dr-status--done">完成</span>
+        <input type="hidden" id="status" name="status" value="完成">
+        <input type="hidden" id="progress" name="progress" value="100">
+        <span>100% · 记录已完成，进度与子任务已锁定，不可再修改</span>
+    </div>
+    {% else %}
     <div class="dr-field-grid dr-field-grid--2">
         <div class="form-group">
             <label for="status" class="form-label">工作状态 <span class="u-text-danger">*</span></label>
@@ -69,10 +77,6 @@
                     <span class="dr-status-dot"></span>
                     <span>进行中</span>
                 </button>
-                <button type="button" class="dr-status-pill" data-status="待复核" id="pill-review" data-progress="85" aria-pressed="false">
-                    <span class="dr-status-dot"></span>
-                    <span>待复核</span>
-                </button>
                 <button type="button" class="dr-status-pill" data-status="受阻" id="pill-blocked" data-progress="20" aria-pressed="false">
                     <span class="dr-status-dot"></span>
                     <span>受阻</span>
@@ -84,13 +88,12 @@
             </div>
             <select class="form-select dr-status-hidden" id="status" name="status" required tabindex="-1" aria-hidden="true">
                 {% comment %}
-                五态与上方胶囊同序（records/daily_status.py STATUS_CHOICES）。
+                四态与上方胶囊同序（records/daily_status.py STATUS_CHOICES）。
                 这里不遍历 status_choices：新建/编辑页的 context 里没有这个键，
                 遍历会渲染出空 select，required 校验会直接失败。
                 {% endcomment %}
                 <option value="未完成" {% if record and record.status == '未完成' %}selected{% elif not record and form_data.status == '未完成' %}selected{% elif not record and not form_data.status %}selected{% endif %}>未完成</option>
                 <option value="进行中" {% if record and record.status == '进行中' %}selected{% elif not record and form_data.status == '进行中' %}selected{% endif %}>进行中</option>
-                <option value="待复核" {% if record and record.status == '待复核' %}selected{% elif not record and form_data.status == '待复核' %}selected{% endif %}>待复核</option>
                 <option value="受阻" {% if record and record.status == '受阻' %}selected{% elif not record and form_data.status == '受阻' %}selected{% endif %}>受阻</option>
                 <option value="完成" {% if record and record.status == '完成' %}selected{% elif not record and form_data.status == '完成' %}selected{% endif %}>完成</option>
             </select>
@@ -109,10 +112,94 @@
                 </div>
             </div>
             {# 快捷档位已删：状态胶囊本身就会带出 0 / 50 / 100，五个档位按钮是第三重冗余 #}
-            <p class="dr-field-hint" id="progressHint">切换状态会自动带出 0 / 50 / 85 / 20 / 100；只有「进行中」需要拖滑杆</p>
+            <p class="dr-field-hint" id="progressHint">切换状态会自动带出 0 / 50 / 20 / 100；只有「进行中」需要拖滑杆</p>
             {% if errors.progress %}<div class="form-text u-text-danger">{{ errors.progress }}</div>{% endif %}
         </div>
     </div>
+    {% endif %}
+</div>
+
+{# ====== 03b 项目跟进与子任务（可选） ====== #}
+{# 放在 03 与 04 之间，原 01–04 编号与底部操作条位置都不动；项目名仍是本人私有标签。 #}
+<div class="dr-form-section" id="drProjectSection">
+    {% if record and record.status == '完成' %}
+    <div class="dr-locked-hint">记录已完成，不能再增加子任务或修改进度。</div>
+    {% else %}
+    <div class="dr-section-head">
+        <span class="dr-section-head__no">03b</span>
+        <span class="dr-section-head__title">项目跟进与子任务（可选）</span>
+        <span class="dr-section-head__hint">{% if record %}编辑时更新同一条项目跟进，不重复追加{% else %}保存本条记录时可一并处理{% endif %}</span>
+    </div>
+
+    <div class="dr-project-form">
+        <div class="form-group mb-0">
+            <label class="form-label" for="project_name">关联项目</label>
+            <input class="form-control" type="text" id="project_name" name="project_name" list="drProjectOptions" maxlength="100"
+                   value="{% if record %}{{ record.project_name }}{% else %}{{ form_data.project_name|default:'' }}{% endif %}"
+                   placeholder="输入或选择项目名，可留空">
+            <datalist id="drProjectOptions">{% for name in project_options %}<option value="{{ name }}">{% endfor %}</datalist>
+        </div>
+        <label class="dr-kb__toggle" for="project_sync_followup">
+            <input type="checkbox" class="form-check-input" id="project_sync_followup" name="project_sync_followup" {% if sync_followup %}checked{% endif %}>
+            <span>同步为项目跟进</span>
+        </label>
+    </div>
+    <p class="dr-field-hint dr-project-form__hint">内容取「具体事项」；状态与进度取本记录；编辑时更新同一条，不重复追加。</p>
+
+    <div class="dr-subtask-editor">
+        <div class="dr-subtask-editor__head">
+            <span class="dr-subtask-editor__title">拆解为子任务（可选）</span>
+            <button type="button" class="btn-transparent btn-sm" data-dr-subtask-add>+ 追加一行</button>
+        </div>
+        <div class="dr-subtask-editor__labels"><span>名称</span><span>状态</span><span>进度</span><span>上级任务</span><span></span></div>
+        <div data-dr-subtask-rows>
+            {% for row in subtasks %}
+            <div class="dr-subtask-editor__row">
+                <input type="hidden" name="subtask_id[]" value="{{ row.id }}">
+                <input class="form-control" type="text" name="subtask_title[]" value="{{ row.title }}" maxlength="200" placeholder="例如：拉取客户对账表">
+                <select class="form-control" name="subtask_status[]" data-dr-subtask-status>
+                    <option value="未完成" {% if row.status == '未完成' %}selected{% endif %}>未完成</option>
+                    <option value="进行中" {% if row.status == '进行中' %}selected{% endif %}>进行中</option>
+                    <option value="受阻" {% if row.status == '受阻' %}selected{% endif %}>受阻</option>
+                    <option value="完成" {% if row.status == '完成' %}selected{% endif %}>完成</option>
+                </select>
+                <input class="form-control" type="number" name="subtask_progress[]" min="0" max="100" value="{{ row.progress }}" data-dr-subtask-progress>
+                <select class="form-control" name="subtask_parent[]">
+                    <option value="">无（顶层）</option>
+                    {% for other in subtasks %}{% if other.id != row.id %}<option value="{{ other.id }}" {% if row.parent == other.id %}selected{% endif %}>{{ other.title }}</option>{% endif %}{% endfor %}
+                </select>
+                <button type="button" class="btn-transparent btn-sm btn-delete" data-dr-subtask-remove aria-label="删除这一行">✕</button>
+            </div>
+            {% empty %}
+            <div class="dr-subtask-editor__row">
+                <input type="hidden" name="subtask_id[]" value="">
+                <input class="form-control" type="text" name="subtask_title[]" value="" maxlength="200" placeholder="例如：拉取客户对账表">
+                <select class="form-control" name="subtask_status[]" data-dr-subtask-status>
+                    <option value="未完成">未完成</option><option value="进行中">进行中</option>
+                    <option value="受阻">受阻</option><option value="完成">完成</option>
+                </select>
+                <input class="form-control" type="number" name="subtask_progress[]" min="0" max="100" value="0" data-dr-subtask-progress>
+                <select class="form-control" name="subtask_parent[]"><option value="">无（顶层）</option></select>
+                <button type="button" class="btn-transparent btn-sm btn-delete" data-dr-subtask-remove aria-label="删除这一行">✕</button>
+            </div>
+            {% endfor %}
+        </div>
+        <template id="drSubtaskRowTpl">
+            <div class="dr-subtask-editor__row">
+                <input type="hidden" name="subtask_id[]" value="">
+                <input class="form-control" type="text" name="subtask_title[]" value="" maxlength="200" placeholder="例如：拉取客户对账表">
+                <select class="form-control" name="subtask_status[]" data-dr-subtask-status>
+                    <option value="未完成">未完成</option><option value="进行中">进行中</option>
+                    <option value="受阻">受阻</option><option value="完成">完成</option>
+                </select>
+                <input class="form-control" type="number" name="subtask_progress[]" min="0" max="100" value="0" data-dr-subtask-progress>
+                <select class="form-control" name="subtask_parent[]"><option value="">无（顶层）</option></select>
+                <button type="button" class="btn-transparent btn-sm btn-delete" data-dr-subtask-remove aria-label="删除这一行">✕</button>
+            </div>
+        </template>
+        <p class="dr-field-hint">每行一条；可指定上级任务形成二级层级，例：1.1 拉取客户对账表。</p>
+    </div>
+    {% endif %}
 </div>
 
 {# ====== 04 知识库 ====== #}

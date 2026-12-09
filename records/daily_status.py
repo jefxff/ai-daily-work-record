@@ -1,10 +1,11 @@
-"""每日记录的五态状态机：取值、默认进度、展示色系的唯一来源。
+"""每日记录的四态状态机：取值、默认进度、展示色系的唯一来源。
 
-原来只有「未完成 / 进行中 / 完成」三态，两种情况没地方放：
-交上去了等复核、卡在别人那里动不了。都只能记成「进行中」，
-进度条一样、颜色一样，台账上看不出谁真的在动。
+状态共有四种：未完成 / 进行中 / 受阻 / 完成。曾经在「进行中」和「完成」之间
+加过「待复核」，实际使用中与「进行中」难以区分（都还在自己手上、都要继续推），
+反而多一次选择、多一列看板，现已取消：历史数据在迁移里并入「进行中」，
+进度保留原值，不丢已填的比例。
 
-扩到五态后，取值顺序、默认进度、色系三件事必须只有一个真源，
+取值顺序、默认进度、色系三件事必须只有一个真源，
 否则服务端校验、表单胶囊、列表着色、统计口径会各写一套：
 
 - STATUS_CHOICES   同时决定筛选下拉与表单胶囊的排列顺序；
@@ -17,35 +18,31 @@
 
 STATUS_TODO = '未完成'
 STATUS_DOING = '进行中'
-STATUS_REVIEW = '待复核'
 STATUS_BLOCKED = '受阻'
 STATUS_DONE = '完成'
 
-# 顺序即表单胶囊与筛选下拉的展示顺序：按工作推进的先后排，完成放最后。
+# 顺序即表单胶囊、筛选下拉与看板列的展示顺序：按工作推进的先后排，完成放最后。
 STATUS_CHOICES = (
     (STATUS_TODO, '未完成'),
     (STATUS_DOING, '进行中'),
-    (STATUS_REVIEW, '待复核'),
     (STATUS_BLOCKED, '受阻'),
     (STATUS_DONE, '完成'),
 )
 
 STATUS_VALUES = tuple(value for value, _ in STATUS_CHOICES)
 
-# 选状态时自动带出的进度：待复核=已基本交活等确认，受阻=只做了一小部分。
+# 选状态时自动带出的进度：受阻=只做了一小部分，其余由状态唯一确定。
 DEFAULT_PROGRESS = {
     STATUS_TODO: 0,
     STATUS_DOING: 50,
-    STATUS_REVIEW: 85,
     STATUS_BLOCKED: 20,
     STATUS_DONE: 100,
 }
 
-# 类名后缀，对应 daily-record.css 的 .dr-status--todo / --doing / --review / --blocked / --done
+# 类名后缀，对应 daily-record.css 的 .dr-status--todo / --doing / --blocked / --done
 TONE = {
     STATUS_TODO: 'todo',
     STATUS_DOING: 'doing',
-    STATUS_REVIEW: 'review',
     STATUS_BLOCKED: 'blocked',
     STATUS_DONE: 'done',
 }

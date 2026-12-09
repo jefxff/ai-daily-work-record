@@ -92,7 +92,7 @@
             <b class="dr-kpi-line__value dr-kpi-line__value--warning">{{ dr_kpi.doing }}</b>
             <span class="dr-kpi-line__label">进行中</span>
         </span>
-        <span class="dr-kpi-line__item" title="未完成且已过截至日期，含进行中 / 待复核 / 受阻">
+        <span class="dr-kpi-line__item" title="未完成且已过截至日期，含进行中 / 受阻">
             <b class="dr-kpi-line__value dr-kpi-line__value--danger">{{ dr_kpi.overdue }}</b>
             <span class="dr-kpi-line__label">逾期未完成</span>
         </span>
@@ -166,9 +166,12 @@
                     {# data-* 给看板/日历用：JS 直接读属性建卡片，不去解析单元格文本，列一改也不会静默错位 #}
                     <tr data-href="{% url 'daily_record_detail' record.id %}"
                         data-id="{{ record.id }}"
+                        data-action-url="{% url 'daily_record_board_action' record.id %}"
                         data-status="{{ record.status }}"
                         data-tone="{{ record.status|status_tone }}"
                         data-progress="{{ record.progress }}"
+                        data-subtask-count="{{ record.subtask_count }}"
+                        data-followup-count="{{ record.followup_count }}"
                         data-department="{{ record.department|default:'' }}"
                         data-content="{{ record.work_content|default:''|truncatechars:120 }}"
                         data-date="{{ record.record_date|date:'Y-m-d' }}"
@@ -186,7 +189,14 @@
                                 <span class="dr-when__time">{{ record.record_date|date:'H:i' }}</span>
                             </span>
                         </td>
-                        <td data-label="提出部门/提出人" class="cell-ellipsis" title="{{ record.department }}">{{ record.department }}</td>
+                        <td data-label="提出部门/提出人" class="cell-ellipsis" title="{{ record.department }}">
+                            <span class="dr-dept-cell">
+                                <span class="dr-dept-cell__name">{{ record.department }}</span>
+                                {% if record.project_name or record.subtask_count %}
+                                <span class="dr-row-flag" title="关联项目与子任务，点进详情处理">{% if record.project_name %}{{ record.project_name }} · {% endif %}{{ record.subtask_count }}子任务</span>
+                                {% endif %}
+                            </span>
+                        </td>
                         {# 沉淀标记与正文同排：行高恒为两行，不再因徽章换行把整行顶高 #}
                         <td data-label="工作内容">
                             <span class="dr-content">
@@ -209,7 +219,18 @@
                             {% endif %}
                         </td>
                         <td data-label="工作状态">
-                            <span class="dr-status dr-status--{{ record.status|status_tone }}">{{ record.status }}</span>
+                            <span class="dr-row-status">
+                                <span class="dr-status dr-status--{{ record.status|status_tone }}">{{ record.status }}</span>
+                                {% if record.status != '完成' %}
+                                {% can "daily_record" "update" %}
+                                <form class="dr-row-complete" method="post" action="{% url 'daily_record_quick_complete' record.id %}" data-no-row-click>
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn-transparent btn-sm" title="标记完成" aria-label="标记完成" data-no-row-click>✓</button>
+                                </form>
+                                {% endcan %}
+                                {% endif %}
+                            </span>
                         </td>
                         <td data-label="工作进度">
                             <div class="progress-cell">
@@ -243,7 +264,9 @@
         {% endcomment %}
         {# 规则说明放在看板顶边：20 张 / 3 条的上限要让人先看到，而不是滚到页底才读到 #}
         <p class="dr-view-note" data-view-note hidden>看板与日历汇总当前筛选的全部记录，不分页；看板每列默认 20 张、日历每天默认 3 条，其余就地展开，不跳转。</p>
-        <section class="dr-board dr-view-pane" data-view-pane="board" hidden aria-label="看板视图"></section>
+        {# 卡片快捷动作走 AJAX；token 放 data-* ，innerHTML 清空重画也不会丢 #}
+        <section class="dr-board dr-view-pane" data-view-pane="board" hidden aria-label="看板视图"
+                 data-csrf="{{ csrf_token }}"></section>
         <section class="dr-calendar dr-view-pane" data-view-pane="calendar" hidden aria-label="日历视图"></section>
 
         {# 分页只属于列表：切到看板 / 日历由 JS 整条隐藏，卡片与网格没有「页」 #}
@@ -254,7 +277,7 @@
 {% endblock %}
 
 {% block extra_css %}
-<link href="{% static 'css/daily-record.css' %}?v=20261209e" rel="stylesheet">
+<link href="{% static 'css/daily-record.css' %}?v=20261209n" rel="stylesheet">
 <style>
     /* 「未完成」快捷筛选：与筛选按钮同款，激活时高亮 */
     .quick-filter-btn.is-active {
@@ -267,6 +290,6 @@
 
 {% block extra_js %}
 
-<script src="{% static 'js/pages/records/daily_record_list.js' %}?v=20261103b" defer></script>
-<script src="{% static 'js/pages/records/daily_record_views.js' %}?v=20261208d" defer></script>
+<script src="{% static 'js/pages/records/daily_record_list.js' %}?v=20261209n" defer></script>
+<script src="{% static 'js/pages/records/daily_record_views.js' %}?v=20261209n" defer></script>
 {% endblock %}

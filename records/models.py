@@ -321,8 +321,11 @@ class DailyRecord(models.Model):
     department = models.CharField(max_length=50, verbose_name='提出部门/提出人', null=False, blank=False)
     work_content = models.TextField(verbose_name='工作内容', null=False, blank=False)
     due_date = models.DateField(verbose_name='截至日期', null=True, blank=True)
-    status = models.CharField(max_length=10, verbose_name='工作状态', null=False, blank=False, choices=DAILY_STATUS_CHOICES, help_text='五态：未完成 / 进行中 / 待复核 / 受阻 / 完成')
+    status = models.CharField(max_length=10, verbose_name='工作状态', null=False, blank=False, choices=DAILY_STATUS_CHOICES, help_text='四态：未完成 / 进行中 / 受阻 / 完成')
     progress = models.IntegerField(verbose_name='工作进度', null=False, blank=False, default=0, help_text='0-100')
+    # 关联项目只是一个名称标签，不引入跨用户的 WorkProject：项目、子任务、跟进
+    # 全部随每日记录一起归属当前用户，查询一律从记录出发校验归属。
+    project_name = models.CharField(max_length=100, verbose_name='关联项目', blank=True, default='')
 
     # —— 知识库沉淀（批次 3）：两问一起问，否则没法表达「沉淀，但只给自己看」——
     kb_enabled = models.BooleanField('沉淀到知识库', default=False)
@@ -344,6 +347,73 @@ class DailyRecord(models.Model):
         indexes = [
             models.Index(fields=['user', '-record_date'], name='idx_dailyrec_user_date'),
         ]
+
+
+class DailySubtask(models.Model):
+    """每日记录下的子任务（用户私有，随记录一起归属同一个人）。
+
+    不建独立的「项目/成员」体系：子任务只能挂在本人记录下，父子两级也限制在
+    同一条记录内。这样详情页一条记录就能读完「主线 → 子任务 → 跟进」，
+    也不需要给项目另开一套权限。
+    """
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='daily_subtasks', verbose_name='归属用户',
+    )
+    record = models.ForeignKey(
+        DailyRecord, on_delete=models.CASCADE,
+        related_name='subtasks', verbose_name='所属每日记录',
+    )
+    parent = models.ForeignKey(
+        'self', on_delete=models.CASCADE, null=True, blank=True,
+        related_name='children', verbose_name='上级子任务',
+    )
+    title = models.CharField(max_length=200, verbose_name='子任务名称')
+    status = models.CharField(
+        max_length=10, verbose_name='状态', choices=DAILY_STATUS_CHOICES,
+        default=DAILY_STATUS_CHOICES[0][0],
+    )
+    progress = models.IntegerField(verbose_name='进度', default=0)
+    sort_order = models.PositiveIntegerField(verbose_name='排序', default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = '每日记录子任务'
+        verbose_name_plural = '每日记录子任务'
+        ordering = ['sort_order', 'id']
+        indexes = [models.Index(fields=['record', 'sort_order'], name='idx_dailysub_rec_order')]
+
+
+class DailyFollowup(models.Model):
+    """每日记录下的跟进记录（项目级或子任务级，用户私有）。
+
+    source='record' 的那一条由「同步为项目跟进」维护：保存每日记录时更新同一条，
+    不重复追加；手工「写跟进」写入 source='manual'。
+    """
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='daily_followups', verbose_name='归属用户',
+    )
+    record = models.ForeignKey(
+        DailyRecord, on_delete=models.CASCADE,
+        related_name='followups', verbose_name='所属每日记录',
+    )
+    subtask = models.ForeignKey(
+        DailySubtask, on_delete=models.CASCADE, null=True, blank=True,
+        related_name='followups', verbose_name='关联子任务',
+    )
+    content = models.TextField(verbose_name='跟进内容')
+    status = models.CharField(max_length=10, verbose_name='跟进时状态', blank=True, default='')
+    progress = models.IntegerField(verbose_name='跟进时进度', null=True, blank=True)
+    source = models.CharField(max_length=16, verbose_name='来源', default='manual')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = '每日记录跟进'
+        verbose_name_plural = '每日记录跟进'
+        ordering = ['-created_at', '-id']
+        indexes = [models.Index(fields=['record', '-created_at'], name='idx_dailypfu_rec_date')]
 
 
 class MetalPrice(models.Model):

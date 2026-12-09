@@ -100,8 +100,8 @@
             if (statusSelect) statusSelect.value = status;
             activatePill(status);
             var next = progressNum ? progressNum.value : 0;
-            // 各状态的固定进度写在胶囊的 data-progress 上（模板一处维护，五态同源）：
-            // 未完成 0 / 待复核 85 / 受阻 20 / 完成 100；进行中保留手填值。
+            // 各状态的固定进度写在胶囊的 data-progress 上（模板一处维护，四态同源）：
+            // 未完成 0 / 受阻 20 / 完成 100；进行中保留手填值。
             var pill = null;
             for (var i = 0; i < pills.length; i++) {
                 if (pills[i].dataset.status === status) { pill = pills[i]; break; }
@@ -157,6 +157,45 @@
             var syncScope = function () { kbScope.hidden = !kbToggle.checked; };
             syncScope();
             kbToggle.addEventListener('change', syncScope);
+        }
+
+        // ---------- 子任务行：追加 / 删除 ----------
+        var rowsWrap = form.querySelector('[data-dr-subtask-rows]');
+        var rowTpl = form.querySelector('#drSubtaskRowTpl');
+        var addRowBtn = form.querySelector('[data-dr-subtask-add]');
+        if (rowsWrap && rowTpl && addRowBtn) {
+            addRowBtn.addEventListener('click', function () {
+                var row = rowTpl.content.firstElementChild.cloneNode(true);
+                // 新行也能把已有子任务设为上级：沿用当前第一行的下拉选项
+                var src = rowsWrap.querySelector('select[name="subtask_parent[]"]');
+                var dst = row.querySelector('select[name="subtask_parent[]"]');
+                if (src && dst) {
+                    Array.prototype.slice.call(src.options).forEach(function (opt) {
+                        if (opt.value) dst.add(new Option(opt.text, opt.value));
+                    });
+                }
+                rowsWrap.appendChild(row);
+                var title = row.querySelector('input[name="subtask_title[]"]');
+                if (title) title.focus();
+            });
+            rowsWrap.addEventListener('click', function (event) {
+                var remove = event.target.closest('[data-dr-subtask-remove]');
+                if (!remove) return;
+                var row = remove.closest('.dr-subtask-editor__row');
+                var rows = rowsWrap.querySelectorAll('.dr-subtask-editor__row');
+                if (rows.length > 1) {
+                    row.remove();
+                } else {
+                    // 至少留一行空行，避免「追加一行」按钮变成唯一入口
+                    row.querySelectorAll('input,select').forEach(function (el) {
+                        if (el.type === 'hidden') el.value = '';
+                        else if (el.name === 'subtask_progress[]') el.value = '0';
+                        else if (el.name === 'subtask_status[]') el.value = '未完成';
+                        else if (el.name === 'subtask_parent[]') el.selectedIndex = 0;
+                        else el.value = '';
+                    });
+                }
+            });
         }
 
         // ---------- 初始态 ----------

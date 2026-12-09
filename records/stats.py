@@ -140,10 +140,10 @@ def daily_record_kpi(user, today=None) -> dict:
 
     - total     该用户全部记录
     - doing     进行中
-    - overdue   未完成且已过截至日期（含进行中/待复核/受阻，只要没完成就算没交活）
+    - overdue   未完成且已过截至日期（含进行中/受阻，只要没完成就算没交活）
     - rate      完成率 = 完成数 / 总数，整数百分比；无记录时为 0
 
-    overdue 用「非完成」而不是「未完成」，是因为扩到五态后待复核、受阻同样没交活，
+    overdue 用「非完成」而不是「未完成」，是因为扩到四态后受阻同样没交活，
     只看字面「未完成」会把它们漏掉。
     """
     today = today or timezone.localdate()

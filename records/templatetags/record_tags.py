@@ -7,6 +7,7 @@
 from django import template
 from django.utils import timezone
 
+from ..daily_status import default_progress as _status_default_progress
 from ..daily_status import tone as _status_tone
 
 register = template.Library()
@@ -19,6 +20,13 @@ def status_tone(value):
     列表、详情、弹窗三处共用这一份映射，CSS 类名不再各写一套 if/elif。
     """
     return _status_tone(value)
+
+
+@register.filter
+def status_default_progress(value):
+    """工作状态 → 默认进度，与 daily_status.DEFAULT_PROGRESS 同源。"""
+    progress = _status_default_progress(value)
+    return progress if progress is not None else ''
 
 
 @register.filter

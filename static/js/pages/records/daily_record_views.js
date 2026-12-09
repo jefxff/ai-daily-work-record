@@ -10,7 +10,11 @@
    - 切视图不发请求、不改 URL，刷新一定回到列表；
    - 列宽、列序怎么改都不影响看板与日历，因为读的是数据字段不是单元格。
 
-   看板列固定为五态（与 daily_status.py 同序）；日历按记录日期落格，今天高亮。
+   看板：默认只铺「未完成 / 进行中 / 受阻」三列，完成列收进顶部按钮——
+   完成的记录是历史，天天占 1/4 屏宽却几乎不看；要回顾时点「显示已完成」再展开。
+   卡片右上角各给三个图标按钮（状态与进度 / 加子任务 / 写跟进），与左上角部门同一基线，
+   点开在卡片内展开一小块面板，提交走 JSON 接口后就地重画，不跳详情页。
+   完成列只读：完成态在详情页与接口层都已锁定，这里也不再给写入入口。
 
    两个视图都是「先铺一屏、其余就地展开」，没有分页：看板每列 20 张卡、日历每天
    3 条，超出的收成「展开剩余 N 条 / +N 条」，点开后在本列/本格内滚动，不弹层、
@@ -19,7 +23,9 @@
 (function () {
     'use strict';
 
-    var STATUS_ORDER = ['未完成', '进行中', '待复核', '受阻', '完成'];
+    var STATUS_ORDER = ['未完成', '进行中', '受阻', '完成'];
+    var STATUS_TONE = {'未完成': 'todo', '进行中': 'doing', '受阻': 'blocked', '完成': 'done'};
+    var STATUS_DONE = '完成';
     var WEEK_LABEL = ['一', '二', '三', '四', '五', '六', '日'];
 
     function readRows() {
@@ -28,11 +34,14 @@
             return {
                 id: tr.dataset.id || '',
                 href: tr.dataset.href || '',
+                actionUrl: tr.dataset.actionUrl || '',
                 status: tr.dataset.status || '',
                 tone: tr.dataset.tone || 'todo',
                 progress: parseInt(tr.dataset.progress, 10) || 0,
                 department: tr.dataset.department || '',
                 content: tr.dataset.content || '',
+                subtaskCount: parseInt(tr.dataset.subtaskCount, 10) || 0,
+                followupCount: parseInt(tr.dataset.followupCount, 10) || 0,
                 date: tr.dataset.date || '',
                 time: tr.dataset.time || '',
                 due: tr.dataset.due || '',
@@ -70,18 +79,211 @@
 
     // ---------------- 看板 ----------------
     // 每列默认铺 20 张卡，其余折起来：看板是「扫一眼当前局面」的地方，
-    // 一列几十张就把五列拉成一面墙，翻两屏还看不到底。要全量再点展开，
+    // 一列几十张就把三/四列拉成一面墙，翻两屏还看不到底。要全量再点展开，
     // 展开后列体限高并内部滚动，避免某列独占整页高度把其他列甩到屏幕外。
     var BOARD_COL_LIMIT = 20;
     var expandedCols = {};
+    var showDone = false;        // 完成列默认不渲染，点顶部按钮才出现
+    var activePop = null;        // 当前展开的卡片面板：{id, kind}
+
+    // 三个快捷动作的图标：全部 inline SVG，不引图标库。
+    // 状态与进度=清单勾选，子任务=加号，跟进=对话气泡。
+    // 「设置进度」不再单独占一个图标——它和「更新状态」本来就是一回事，
+    // 现在并在同一个面板里（状态胶囊 + 进度输入），腾出的位置给「写跟进」。
+    var ICON = {
+        status: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h8"/><path d="M4 12h6"/><path d="M4 18h5"/><path d="M14 15l3 3 4-4"/></svg>',
+        subtask: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+        followup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14a2 2 0 0 1-2 2H8l-4 3V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8 8h8"/><path d="M8 12h5"/></svg>'
+    };
+
+    var ACTION_LABEL = {
+        status: '快捷更新状态与进度',
+        subtask: '快捷添加子任务',
+        followup: '快捷增加跟进记录'
+    };
+
+    var ACTION_ORDER = ['status', 'subtask', 'followup'];
+
+    function iconButton(item, kind) {
+        var btn = el('button', 'dr-board__act');
+        btn.type = 'button';
+        btn.dataset.boardAct = kind;
+        btn.dataset.id = item.id;
+        btn.title = ACTION_LABEL[kind];
+        btn.setAttribute('aria-label', ACTION_LABEL[kind]);
+        btn.innerHTML = ICON[kind];
+        return btn;
+    }
+
+    function popTitle(text) {
+        return el('div', 'dr-board__pop-title', text);
+    }
+
+    function buildSubtaskPanel(item) {
+        var form = el('form', 'dr-board__pop');
+        form.dataset.boardForm = 'subtask';
+        form.dataset.id = item.id;
+        form.appendChild(popTitle('添加子任务'));
+        var input = el('input', 'dr-board__pop-input');
+        input.type = 'text';
+        input.name = 'title';
+        input.maxLength = 200;
+        input.placeholder = '子任务名称，回车即添加';
+        input.setAttribute('aria-label', '新子任务名称');
+        form.appendChild(input);
+        var row = el('div', 'dr-board__pop-row dr-board__pop-row--end');
+        var submit = el('button', 'dr-board__pop-submit', '添加');
+        submit.type = 'submit';
+        row.appendChild(submit);
+        form.appendChild(row);
+        return form;
+    }
+
+    function buildFollowupPanel(item) {
+        var form = el('form', 'dr-board__pop');
+        form.dataset.boardForm = 'followup';
+        form.dataset.id = item.id;
+        form.appendChild(popTitle('写跟进'));
+        var input = el('input', 'dr-board__pop-input');
+        input.type = 'text';
+        input.name = 'content';
+        input.maxLength = 2000;
+        input.placeholder = '这次推进了什么，回车即记录';
+        input.setAttribute('aria-label', '跟进内容');
+        form.appendChild(input);
+        var row = el('div', 'dr-board__pop-row dr-board__pop-row--end');
+        var submit = el('button', 'dr-board__pop-submit', '记录');
+        submit.type = 'submit';
+        row.appendChild(submit);
+        form.appendChild(row);
+        return form;
+    }
+
+    // 状态与进度是同一件事：胶囊按四态的默认进度带出，要精确百分比就在下面填数。
+    // 拆成两个图标只会让人在两个面板之间来回切。
+    function buildStatusPanel(item) {
+        var form = el('form', 'dr-board__pop');
+        form.dataset.boardForm = 'status';
+        form.dataset.id = item.id;
+        form.appendChild(popTitle('更新状态与进度'));
+        var chips = el('div', 'dr-board__pop-chips dr-board__pop-chips--status');
+        STATUS_ORDER.forEach(function (status) {
+            var chip = el('button', 'dr-board__chip dr-board__chip--' + STATUS_TONE[status], status);
+            chip.type = 'button';
+            chip.dataset.boardStatus = status;
+            chip.dataset.id = item.id;
+            if (status === item.status) chip.classList.add('is-active');
+            chips.appendChild(chip);
+        });
+        form.appendChild(chips);
+
+        var row = el('div', 'dr-board__pop-row');
+        var input = el('input', 'dr-board__pop-input');
+        input.type = 'number';
+        input.name = 'progress';
+        input.min = '0';
+        input.max = '100';
+        input.step = '5';
+        input.value = String(item.progress);
+        input.placeholder = '进度 %';
+        input.setAttribute('aria-label', '工作进度百分比');
+        var submit = el('button', 'dr-board__pop-submit', '保存');
+        submit.type = 'submit';
+        row.appendChild(input);
+        row.appendChild(submit);
+        form.appendChild(row);
+        return form;
+    }
+
+    function buildPanel(item, kind) {
+        if (kind === 'subtask') return buildSubtaskPanel(item);
+        if (kind === 'followup') return buildFollowupPanel(item);
+        return buildStatusPanel(item);
+    }
+
+    function buildCard(item) {
+        var card = el('div', 'dr-board__card');
+        var done = item.status === STATUS_DONE;
+
+        // 头行：左侧部门，右侧三个快捷动作，同一基线对齐。
+        // 动作从右下角搬到右上角后，卡片底部只剩进度与计数，视线先落在内容上，
+        // 找操作时又不用先扫到底部；部门与正文之间用一条浅发丝线分开。
+        var head = el('div', 'dr-board__card-head');
+        head.appendChild(el('span', 'dr-board__card-dept', item.department || '—'));
+        if (!done) {
+            var actions = el('div', 'dr-board__actions');
+            ACTION_ORDER.forEach(function (kind) {
+                actions.appendChild(iconButton(item, kind));
+            });
+            head.appendChild(actions);
+        }
+        card.appendChild(head);
+
+        var link = el('a', 'dr-board__card-link');
+        link.href = item.href;
+        link.appendChild(el('span', 'dr-board__card-text', item.content || '（无内容）'));
+
+        var meta = el('div', 'dr-board__meta');
+        meta.appendChild(el('span', 'dr-board__meta-date', (item.date || '').slice(5) + ' ' + item.time));
+        // 已完成的记录只标「已完成」：截至日期是历史事实，再标逾期会误导
+        var due = el('span', 'dr-board__meta-due', done ? '已完成' : dueText(item));
+        if (!done && item.dueNote !== null && !isNaN(item.dueNote) && item.dueNote < 0) {
+            due.classList.add('is-overdue');
+        }
+        meta.appendChild(due);
+        link.appendChild(meta);
+
+        var bar = el('div', 'dr-board__bar');
+        var fill = el('span', 'dr-board__bar-fill');
+        fill.style.width = Math.max(0, Math.min(100, item.progress)) + '%';
+        bar.appendChild(fill);
+        var foot = el('div', 'dr-board__foot');
+        foot.appendChild(bar);
+        foot.appendChild(el('span', 'dr-board__pct', item.progress + '%'));
+        // 子任务数与跟进数合成一条：分开两个标签在两百来像素的卡片里必然换行，
+        // 把进度条挤成单独一行。合成一条超长时省略，title 里给全。
+        var counts = [];
+        if (item.subtaskCount > 0) counts.push(item.subtaskCount + ' 子任务');
+        if (item.followupCount > 0) counts.push(item.followupCount + ' 跟进');
+        if (counts.length) {
+            var badge = el('span', 'dr-board__counts', counts.join(' · '));
+            badge.title = counts.join('，');
+            foot.appendChild(badge);
+        }
+        link.appendChild(foot);
+        card.appendChild(link);
+
+        if (!done && activePop && String(activePop.id) === String(item.id)) {
+            card.appendChild(buildPanel(item, activePop.kind));
+        }
+        return card;
+    }
 
     function renderBoard(host, rows) {
         host.innerHTML = '';
-        var grid = el('div', 'dr-board__grid');
+        var doneCount = rows.filter(function (r) { return r.status === STATUS_DONE; }).length;
+
+        // 顶部一条：左侧说明当前铺了几列，右侧是完成列的开关。
+        // 完成列不是「删除」，只是收起——按钮上带条数，才看得出有没有东西可看。
+        var toolbar = el('div', 'dr-board__toolbar');
+        toolbar.appendChild(el('span', 'dr-board__toolbar-hint',
+            '共 ' + rows.length + ' 条 · 卡片右上角可直接改进度、加子任务、写跟进'));
+        var toggle = el('button', 'dr-board__toggle');
+        toggle.type = 'button';
+        toggle.dataset.boardToggleDone = '1';
+        toggle.setAttribute('aria-expanded', showDone ? 'true' : 'false');
+        toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="' +
+            (showDone ? '18 15 12 9 6 15' : '6 9 12 15 18 9') + '"/></svg>';
+        toggle.appendChild(el('span', '', (showDone ? '隐藏已完成' : '显示已完成') + ' ' + doneCount));
+        toolbar.appendChild(toggle);
+        host.appendChild(toolbar);
+
+        var grid = el('div', 'dr-board__grid' + (showDone ? ' dr-board__grid--done' : ''));
 
         STATUS_ORDER.forEach(function (status) {
+            if (status === STATUS_DONE && !showDone) return;
             var mine = rows.filter(function (r) { return r.status === status; });
-            var tone = mine.length ? mine[0].tone : 'todo';
+            var tone = STATUS_TONE[status] || 'todo';
             var col = el('div', 'dr-board__col dr-board__col--' + tone);
 
             var head = el('div', 'dr-board__head');
@@ -96,34 +298,8 @@
                 body.appendChild(el('p', 'dr-board__empty', '暂无'));
             }
             (open ? mine : mine.slice(0, BOARD_COL_LIMIT)).forEach(function (item) {
-                var card = el('a', 'dr-board__card');
-                card.href = item.href;
-                card.appendChild(el('span', 'dr-board__card-dept', item.department || '—'));
-                card.appendChild(el('span', 'dr-board__card-text', item.content || '（无内容）'));
-
-                var meta = el('div', 'dr-board__meta');
-                meta.appendChild(el('span', 'dr-board__meta-date', (item.date || '').slice(5) + ' ' + item.time));
-                // 已完成的记录只标「已完成」：截至日期是历史事实，再标逾期会误导
-                var done = item.status === '完成';
-                var due = el('span', 'dr-board__meta-due', done ? '已完成' : dueText(item));
-                if (!done && item.dueNote !== null && !isNaN(item.dueNote) && item.dueNote < 0) {
-                    due.classList.add('is-overdue');
-                }
-                meta.appendChild(due);
-                card.appendChild(meta);
-
-                var bar = el('div', 'dr-board__bar');
-                var fill = el('span', 'dr-board__bar-fill');
-                fill.style.width = Math.max(0, Math.min(100, item.progress)) + '%';
-                bar.appendChild(fill);
-                var foot = el('div', 'dr-board__foot');
-                foot.appendChild(bar);
-                foot.appendChild(el('span', 'dr-board__pct', item.progress + '%'));
-                card.appendChild(foot);
-
-                body.appendChild(card);
+                body.appendChild(buildCard(item));
             });
-
             col.appendChild(body);
 
             if (mine.length > BOARD_COL_LIMIT) {
@@ -139,6 +315,12 @@
         });
 
         host.appendChild(grid);
+
+        // 面板打开后把焦点交给输入框：键盘用户不用再 Tab 找一遍
+        if (activePop) {
+            var field = host.querySelector('.dr-board__pop-input');
+            if (field) field.focus({ preventScroll: true });
+        }
     }
 
     // ---------------- 日历 ----------------
@@ -311,6 +493,7 @@
 
         function show(view) {
             current = view;
+            activePop = null;
             tabList.forEach(function (t) {
                 var on = t.dataset.view === view;
                 t.classList.toggle('is-active', on);
@@ -328,16 +511,166 @@
             paint();
         }
 
+        // -------- 卡片快捷动作：POST 到该记录的 board-action，成功后就地更新 --------
+        function csrfToken() {
+            var fromHost = board.getAttribute('data-csrf');
+            if (fromHost) return fromHost;
+            var meta = document.querySelector('meta[name="csrf-token"]');
+            if (meta) return meta.getAttribute('content');
+            var match = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+            return match ? decodeURIComponent(match[1]) : '';
+        }
+
+        function findRow(id) {
+            for (var i = 0; i < rows.length; i++) {
+                if (String(rows[i].id) === String(id)) return rows[i];
+            }
+            return null;
+        }
+
+        function postAction(item, payload) {
+            if (!item || !item.actionUrl) return Promise.reject(new Error('no url'));
+            var body = new URLSearchParams();
+            Object.keys(payload).forEach(function (key) { body.append(key, payload[key]); });
+            return fetch(item.actionUrl, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfToken(),
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
+                },
+                credentials: 'same-origin',
+                body: body.toString()
+            }).then(function (resp) {
+                return resp.json().catch(function () { return {}; }).then(function (data) {
+                    if (!resp.ok || !data.ok) throw new Error(data.message || '保存失败');
+                    return data;
+                });
+            });
+        }
+
+        function applyResult(item, data) {
+            if (data.status) {
+                item.status = data.status;
+                item.tone = STATUS_TONE[data.status] || 'todo';
+            }
+            if (typeof data.progress === 'number') item.progress = data.progress;
+            if (typeof data.subtaskCount === 'number') item.subtaskCount = data.subtaskCount;
+            if (typeof data.followupCount === 'number') item.followupCount = data.followupCount;
+            activePop = null;
+            paint();
+        }
+
+        function fail(err) {
+            window.alert(err && err.message ? err.message : '保存失败，请重试');
+        }
+
+        // 完成是终点：之后进度与子任务都会锁死，误点代价高，先确认一次
+        function confirmDone() {
+            return window.confirm('标记完成后，进度与子任务将锁定，不能再修改。确定吗？');
+        }
+
+        function submitProgress(item, raw) {
+            var pct = parseInt(raw, 10);
+            if (isNaN(pct)) pct = 0;
+            pct = Math.max(0, Math.min(100, pct));
+            if (pct === 100 && item.status !== STATUS_DONE && !confirmDone()) return;
+            postAction(item, { action: 'progress', progress: String(pct) })
+                .then(function (data) { applyResult(item, data); })
+                .catch(fail);
+        }
+
+        function submitStatus(item, status) {
+            if (status === STATUS_DONE && !confirmDone()) return;
+            postAction(item, { action: 'status', status: status })
+                .then(function (data) { applyResult(item, data); })
+                .catch(fail);
+        }
+
+        function submitSubtask(item, title) {
+            var text = (title || '').trim();
+            if (!text) return;
+            postAction(item, { action: 'subtask', title: text })
+                .then(function (data) { applyResult(item, data); })
+                .catch(fail);
+        }
+
+        function submitFollowup(item, content) {
+            var text = (content || '').trim();
+            if (!text) return;
+            postAction(item, { action: 'followup', content: text })
+                .then(function (data) { applyResult(item, data); })
+                .catch(fail);
+        }
+
         tabList.forEach(function (tab) {
             tab.addEventListener('click', function () { show(tab.dataset.view); });
         });
 
         board.addEventListener('click', function (e) {
+            var toggleDone = e.target.closest('[data-board-toggle-done]');
+            if (toggleDone) {
+                showDone = !showDone;
+                activePop = null;
+                renderBoard(board, rows);
+                return;
+            }
+
             var more = e.target.closest('[data-board-more]');
-            if (!more) return;
-            var status = more.dataset.boardMore;
-            expandedCols[status] = !expandedCols[status];
-            renderBoard(board, rows);
+            if (more) {
+                var status = more.dataset.boardMore;
+                expandedCols[status] = !expandedCols[status];
+                renderBoard(board, rows);
+                return;
+            }
+
+            var act = e.target.closest('[data-board-act]');
+            if (act) {
+                var id = act.dataset.id;
+                var kind = act.dataset.boardAct;
+                activePop = (activePop && activePop.id === id && activePop.kind === kind)
+                    ? null : { id: id, kind: kind };
+                renderBoard(board, rows);
+                return;
+            }
+
+            // 头行（部门那一行）现在在整卡链接之外，点空白处也要能进详情，
+            // 否则卡片上半截像块死区
+            var head = e.target.closest('.dr-board__card-head');
+            if (head) {
+                var cardLink = head.closest('.dr-board__card').querySelector('.dr-board__card-link');
+                if (cardLink) window.location.href = cardLink.href;
+                return;
+            }
+
+            var statusBtn = e.target.closest('[data-board-status]');
+            if (statusBtn) {
+                submitStatus(findRow(statusBtn.dataset.id), statusBtn.dataset.boardStatus);
+            }
+        });
+
+        board.addEventListener('submit', function (e) {
+            var form = e.target.closest('[data-board-form]');
+            if (!form) return;
+            e.preventDefault();
+            var item = findRow(form.dataset.id);
+            if (!item) return;
+            var kind = form.dataset.boardForm;
+            if (kind === 'subtask') {
+                submitSubtask(item, form.querySelector('[name="title"]').value);
+            } else if (kind === 'followup') {
+                submitFollowup(item, form.querySelector('[name="content"]').value);
+            } else {
+                // 状态面板里的数字行：走 progress 口径，进度反过来决定状态
+                submitProgress(item, form.querySelector('[name="progress"]').value);
+            }
+        });
+
+        // Esc 收起面板：和大多数就地编辑一致，不强迫点空白
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || !activePop) return;
+            activePop = null;
+            paint();
         });
 
         calendar.addEventListener('click', function (e) {

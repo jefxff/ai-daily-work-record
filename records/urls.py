@@ -105,6 +105,15 @@ urlpatterns = [
     path('daily_record/edit/<int:pk>/', views.daily_record_edit, name='daily_record_edit'),
     path('daily_record/delete/<int:pk>/', views.daily_record_delete, name='daily_record_delete'),
     path('daily_record/export/', views.daily_record_export, name='daily_record_export'),
+    # 详情页的一键完成 / 子任务 / 跟进（全部 POST，行级归属在视图里校验）
+    path('daily_record/<int:pk>/complete/', views.daily_record_quick_complete, name='daily_record_quick_complete'),
+    path('daily_record/<int:pk>/quick-progress/', views.daily_record_quick_progress, name='daily_record_quick_progress'),
+    # 看板卡片上的快捷动作（进度 / 状态 / 子任务），JSON 返回
+    path('daily_record/<int:pk>/board-action/', views.daily_record_board_action, name='daily_record_board_action'),
+    path('daily_record/<int:pk>/subtask/add/', views.daily_record_subtask_add, name='daily_record_subtask_add'),
+    path('daily_record/<int:pk>/subtask/<int:subtask_pk>/edit/', views.daily_record_subtask_edit, name='daily_record_subtask_edit'),
+    path('daily_record/<int:pk>/subtask/<int:subtask_pk>/delete/', views.daily_record_subtask_delete, name='daily_record_subtask_delete'),
+    path('daily_record/<int:pk>/followup/add/', views.daily_record_followup_add, name='daily_record_followup_add'),
     # 看板/日历的全量数据（只读 JSON，筛选参数与列表页同名）
     path('daily_record/board-data/', views.daily_record_board_data, name='daily_record_board_data'),
     # 列表页批量操作：标记完成 / 删除（仅 POST，权限按动作分别校验）

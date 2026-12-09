@@ -1,71 +1,202 @@
 {% load record_tags %}
+{% load accounts_tags %}
 {% comment %}
-每日记录详情的正文区：独立详情页与列表页弹窗共用一份（原先是两份各写一套字段流，
-标签措辞已经分叉：页版「提出部门/提出人：」、弹窗版「提出部门：」，改一处要改两遍）。
-信息顺序按「读一条记录」的动线：状态 → 正文 → 进度 → 关键信息表。
+每日记录详情正文：独立详情页与列表页弹窗共用一份。
+顺序按优化后对比稿固定为：状态行 → 紧凑信息带 → 工作内容 → 关联项目 →
+子任务 → 跟进记录。工作进度与四个事实字段压成标题下一行，不再横插在
+「主线 → 子任务 → 跟进」之间；没有子任务/跟进的简单事项在底部给一句说明。
 {% endcomment %}
-<div class="dr-meta">
-    <span class="dr-status dr-status--{{ record.status|status_tone }}">{{ record.status }}</span>
-    <span class="dr-meta__item dr-meta__item--sep">{{ record.department }}</span>
-    <span class="dr-meta__item dr-meta__item--sep"><span class="dr-meta__num">{{ record.record_date|date:'Y-m-d H:i' }}</span></span>
-    <span class="dr-meta__item dr-meta__item--sep">编号 <span class="dr-meta__num">#{{ record.id }}</span></span>
-</div>
+<div class="dr-detail-main">
+    <div class="dr-meta">
+        <span class="dr-status dr-status--{{ record.status|status_tone }}">{{ record.status }}</span>
+        <span class="dr-meta__item dr-meta__item--sep">{{ record.department }}</span>
+        <span class="dr-meta__item dr-meta__item--sep"><span class="dr-meta__num">{{ record.record_date|date:'Y-m-d H:i' }}</span></span>
+        <span class="dr-meta__item dr-meta__item--sep">编号 <span class="dr-meta__num">#{{ record.id }}</span></span>
+        {% can "daily_record" "update" %}
+        {% if record.status != '完成' %}
+        <form class="dr-quick-complete" method="post" action="{% url 'daily_record_quick_complete' record.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="btn btn-primary btn-sm">✓ 标记完成</button>
+        </form>
+        {% endif %}
+        {% endcan %}
+    </div>
 
-<h2 class="dr-body__label">工作内容</h2>
-<div class="dr-body">{{ record.work_content|linebreaksbr }}</div>
+    {% if record.status != '完成' %}
+    {% can "daily_record" "update" %}
+    <div class="dr-quick-progress" role="group" aria-label="快捷标记进度">
+        <span class="dr-quick-progress__label">快捷标记进度</span>
+        {% for value, label in status_choices %}
+        {% if value != '完成' %}
+        <form class="dr-quick-progress__item" method="post" action="{% url 'daily_record_quick_progress' record.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="status" value="{{ value }}">
+            <button type="submit" class="dr-status-pill dr-quick-progress__btn" data-status="{{ value }}" title="标记 {{ label }} · {{ value|status_default_progress }}%">
+                <span class="dr-status-dot"></span>{{ label }} {{ value|status_default_progress }}%
+            </button>
+        </form>
+        {% endif %}
+        {% endfor %}
+    </div>
+    {% endcan %}
+    {% endif %}
 
-{% with d=record.due_date|days_until %}
-<div class="dr-progress-panel{% if record.progress >= 100 %} is-done{% elif record.progress == 0 %} is-todo{% endif %}">
-    <span class="dr-progress-panel__figure">{{ record.progress }}<span>%</span></span>
-    <div>
-        <div class="dr-progress-panel__track">
-            <div class="dr-progress-panel__fill" style="width: {{ record.progress }}%"></div>
-        </div>
-        <div class="dr-progress-panel__legend">
-            <span>工作进度</span>
-            {% if record.due_date %}
-                {% if record.progress >= 100 %}
-                <span class="dr-due dr-due--later"><span class="dr-due__note">已完成 · 截至 {{ record.due_date|date:'Y-m-d' }}</span></span>
-                {% elif d < 0 %}
-                <span class="dr-due dr-due--overdue"><span class="dr-due__note">截至 {{ record.due_date|date:'Y-m-d' }} · 已逾期 {{ d|absval }} 天</span></span>
-                {% elif d == 0 %}
-                <span class="dr-due dr-due--today"><span class="dr-due__note">截至 {{ record.due_date|date:'Y-m-d' }} · 今天到期</span></span>
-                {% elif d <= 3 %}
-                <span class="dr-due dr-due--soon"><span class="dr-due__note">截至 {{ record.due_date|date:'Y-m-d' }} · 剩余 {{ d }} 天</span></span>
-                {% else %}
-                <span class="dr-due dr-due--later"><span class="dr-due__note">截至 {{ record.due_date|date:'Y-m-d' }} · 剩余 {{ d }} 天</span></span>
+    {% with d=record.due_date|days_until %}
+    <div class="dr-compact-strip">
+        <span class="dr-compact-strip__progress">
+            <b class="dr-compact-strip__num">{{ record.progress }}<span>%</span></b>
+            <span class="dr-compact-strip__label">工作进度</span>
+            <span class="dr-compact-strip__track"><span style="width: {{ record.progress }}%"></span></span>
+        </span>
+        <span class="dr-compact-strip__facts">
+            <span><em>提出部门/提出人</em>{{ record.department }}</span>
+            <span><em>记录时间</em><span class="dr-meta__num">{{ record.record_date|date:'Y-m-d H:i:s' }}</span></span>
+            <span><em>截至日期</em>
+                {% if record.due_date %}
+                <span class="dr-meta__num">{{ record.due_date|date:'Y-m-d' }}</span>
+                {% if record.status != '完成' %}
+                    {% if d < 0 %}<span class="dr-due dr-due--overdue"><span class="dr-due__note">已逾期 {{ d|absval }} 天</span></span>
+                    {% elif d == 0 %}<span class="dr-due dr-due--today"><span class="dr-due__note">今天到期</span></span>
+                    {% elif d <= 3 %}<span class="dr-due dr-due--soon"><span class="dr-due__note">剩余 {{ d }} 天</span></span>{% endif %}
                 {% endif %}
-            {% else %}
-            <span class="dr-due dr-due--none"><span class="dr-due__note">未设置截至日期</span></span>
-            {% endif %}
-        </div>
+                {% else %}<span class="dr-facts__value--empty">—</span>{% endif %}
+            </span>
+            <span><em>知识库沉淀</em>{% if record.kb_enabled %}{% if record.kb_visibility == 'public' %}已沉淀 · 全员可见{% else %}已沉淀 · 仅自己可见{% endif %}{% else %}<span class="dr-facts__value--empty">未沉淀</span>{% endif %}</span>
+        </span>
     </div>
-</div>
-{% endwith %}
+    {% endwith %}
 
-<div class="dr-facts">
-    <div class="dr-facts__item">
-        <span class="dr-facts__label">提出部门/提出人</span>
-        <span class="dr-facts__value">{{ record.department }}</span>
-    </div>
-    <div class="dr-facts__item">
-        <span class="dr-facts__label">记录时间</span>
-        <span class="dr-facts__value dr-facts__value--mono">{{ record.record_date|date:'Y-m-d H:i:s' }}</span>
-    </div>
-    <div class="dr-facts__item">
-        <span class="dr-facts__label">截至日期</span>
-        {% if record.due_date %}
-        <span class="dr-facts__value dr-facts__value--mono">{{ record.due_date|date:'Y-m-d' }}</span>
+    <h2 class="dr-body__label">工作内容</h2>
+    <div class="dr-body">{{ record.work_content|linebreaksbr }}</div>
+
+    {% if record.project_name %}
+    <section class="dr-block" id="dr-project">
+        <div class="dr-block__head">
+            <h2>关联项目</h2>
+            <a class="dr-link" href="{% url 'daily_record_list' %}?search={{ record.project_name|urlencode }}">查看项目 →</a>
+        </div>
+        <div class="dr-project-row">
+            <span class="dr-project-row__name">{{ record.project_name }}</span>
+            <span class="dr-project-row__track"><span style="width: {{ project_progress }}%"></span></span>
+            <b>{{ project_progress }}%</b>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="dr-block" id="dr-subtasks">
+        <div class="dr-block__head">
+            <h2>子任务</h2>
+            <span class="dr-block__hint">本条记录 · {{ subtask_count }} 条</span>
+        </div>
+        {% if subtasks %}
+        <div class="dr-subtask-list">
+            {% for task in subtasks %}
+            <div class="dr-subtask-row">
+                <span class="dr-subtask-row__no">1.{{ forloop.counter }}</span>
+                <span class="dr-subtask-row__title">{% if task.parent_id %}↳ {{ task.title }}{% else %}{{ task.title }}{% endif %}</span>
+                <span class="dr-status dr-status--{{ task.status|status_tone }}">{{ task.status }}</span>
+                <span class="dr-subtask-row__track"><span style="width: {{ task.progress }}%"></span></span>
+                <b>{{ task.progress }}%</b>
+                {% if record.status != '完成' %}
+                {% can "daily_record" "update" %}
+                <details class="dr-inline-form">
+                    <summary>编辑</summary>
+                    <form method="post" action="{% url 'daily_record_subtask_edit' record.id task.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <div class="dr-inline-form__grid">
+                            <label>名称<input class="form-control" type="text" name="title" value="{{ task.title }}" required maxlength="200"></label>
+                            <label>状态<select class="form-control" name="status" data-dr-subtask-status>{% for value, label in status_choices %}<option value="{{ value }}" {% if task.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+                            <label>进度<input class="form-control" type="number" name="progress" min="0" max="100" value="{{ task.progress }}" data-dr-subtask-progress></label>
+                            <label>上级任务<select class="form-control" name="parent"><option value="">无（顶层）</option>{% for other in subtasks %}{% if other.id != task.id %}<option value="{{ other.id }}" {% if task.parent_id == other.id %}selected{% endif %}>{{ other.title }}</option>{% endif %}{% endfor %}</select></label>
+                        </div>
+                        <div class="dr-inline-form__actions">
+                            <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                            <button type="submit" form="dr-del-{{ task.id }}" class="btn-transparent btn-sm btn-delete">删除</button>
+                        </div>
+                    </form>
+                    <form id="dr-del-{{ task.id }}" method="post" action="{% url 'daily_record_subtask_delete' record.id task.id %}" data-confirm="确定删除这条子任务吗？">
+                        {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    </form>
+                </details>
+                {% endcan %}
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
         {% else %}
-        <span class="dr-facts__value dr-facts__value--empty">—</span>
+        <p class="dr-block__empty">本条记录还没有子任务。简单事项可直接标记完成，不必强行拆分。</p>
         {% endif %}
-    </div>
-    <div class="dr-facts__item">
-        <span class="dr-facts__label">知识库沉淀</span>
-        {% if record.kb_enabled %}
-        <span class="dr-facts__value">{% if record.kb_visibility == 'public' %}已沉淀 · 全员可见{% else %}已沉淀 · 仅自己可见{% endif %}{% if record.kb_synced_at %}<span class="u-hint-tertiary"> · {{ record.kb_synced_at|date:'Y-m-d H:i' }}</span>{% endif %}</span>
+        {% if record.status != '完成' %}
+        {% can "daily_record" "update" %}
+        <details class="dr-inline-form dr-inline-form--add">
+            <summary>+ 追加子任务</summary>
+            <form method="post" action="{% url 'daily_record_subtask_add' record.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="dr-inline-form__grid">
+                    <label>名称<input class="form-control" type="text" name="title" placeholder="例如：拉取客户对账表" required maxlength="200"></label>
+                    <label>状态<select class="form-control" name="status" data-dr-subtask-status>{% for value, label in status_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+                    <label>进度<input class="form-control" type="number" name="progress" min="0" max="100" value="0" data-dr-subtask-progress></label>
+                    <label>上级任务<select class="form-control" name="parent"><option value="">无（顶层）</option>{% for other in subtasks %}<option value="{{ other.id }}">{{ other.title }}</option>{% endfor %}</select></label>
+                </div>
+                <div class="dr-inline-form__actions"><button type="submit" class="btn btn-primary btn-sm">追加</button></div>
+            </form>
+        </details>
+        {% endcan %}
+        {% endif %}
+        {% if record.status == '完成' %}
+        <p class="dr-block__empty">记录已完成，进度与子任务已锁定。</p>
+        {% endif %}
+    </section>
+
+    <section class="dr-block" id="dr-followups">
+        <div class="dr-block__head">
+            <h2>跟进记录</h2>
+            <span class="dr-block__hint">项目与子任务汇成一条时间线 · {{ followups|length }} 条</span>
+        </div>
+        {% if followups %}
+        <ol class="dr-timeline">
+            {% for item in followups %}
+            <li class="dr-timeline__item">
+                <span class="dr-timeline__dot"></span>
+                <div class="dr-timeline__body">
+                    <div class="dr-timeline__meta">
+                        <b>{{ item.user.username }}</b>
+                        <time class="dr-meta__num">{{ item.created_at|date:'m-d H:i' }}</time>
+                        {% if item.subtask %}<span class="dr-tag dr-tag--info">{{ item.subtask.title }}</span>{% else %}<span class="dr-tag dr-tag--info">项目</span>{% endif %}
+                        {% if item.status %}<span class="dr-status dr-status--{{ item.status|status_tone }}">{{ item.status }}</span>{% endif %}
+                    </div>
+                    <p>{{ item.content|linebreaksbr }}</p>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
         {% else %}
-        <span class="dr-facts__value dr-facts__value--empty">未沉淀</span>
+        <p class="dr-block__empty">暂无跟进记录。</p>
         {% endif %}
-    </div>
+        {% if record.status != '完成' %}
+        {% can "daily_record" "update" %}
+        <details class="dr-inline-form dr-inline-form--add">
+            <summary>写跟进</summary>
+            <form method="post" action="{% url 'daily_record_followup_add' record.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <div class="dr-inline-form__grid">
+                    <label class="dr-inline-form__wide">跟进内容<textarea class="form-control" name="content" rows="2" maxlength="2000" placeholder="记录本次进展、下一步动作" required></textarea></label>
+                    <label>关联层级<select class="form-control" name="subtask"><option value="">项目</option>{% for task in subtasks %}<option value="{{ task.id }}">{{ task.title }}</option>{% endfor %}</select></label>
+                    <label>状态<select class="form-control" name="status"><option value="">不更新</option>{% for value, label in status_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+                </div>
+                <div class="dr-inline-form__actions"><button type="submit" class="btn btn-primary btn-sm">保存跟进</button></div>
+            </form>
+        </details>
+        {% endcan %}
+        {% endif %}
+    </section>
+
+    {% if record.status != '完成' and not subtasks and not followups %}
+    <p class="dr-simple-hint">本条记录没有子任务、没有跟进记录 —— 点右上「✓ 标记完成」即可结束，进度自动置 100%。</p>
+    {% endif %}
 </div>
