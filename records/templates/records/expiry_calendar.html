@@ -379,6 +379,8 @@
     .expiry-more-days {
         display: flex;
         align-items: center;
+        flex-wrap: wrap;   /* 窄屏说明文字+「展开全部」按钮排不进一行，按钮会被压成两行方块 */
+        row-gap: 4px;
         gap: 0.75rem;
         margin-top: 0.75rem;
         padding: 0.6rem 1rem;
@@ -387,6 +389,7 @@
         font-size: 13px;
         color: var(--c-text-secondary);
     }
+    .expiry-more-days .btn { flex-shrink: 0; white-space: nowrap; }
     /* 预警参数：季度级低频配置，默认收起。
        展开面板与 <details> 平级，宽度占满整行，避免被 flex 行挤压成窄条。 */
     .expiry-params { display: inline-flex; }

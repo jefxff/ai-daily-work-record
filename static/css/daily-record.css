@@ -885,6 +885,9 @@
 
     .dr-facts__item { grid-template-columns: 84px minmax(0, 1fr); }
 
+    /* 标签列 84px 放不下「提出部门/提出人」（实测 89px，nowrap 会截掉末字） */
+    .dr-facts__label { white-space: normal; }
+
     .dr-form-actions {
         flex-wrap: wrap;
         gap: var(--sp-2);
@@ -1363,4 +1366,33 @@
     .dr-board__grid { grid-template-columns: minmax(0, 1fr); }
     .dr-toolbar-sep { display: none; }
     .dr-cal__cell { min-height: 56px; }
+}
+
+/* 统计条四条数字在 320/360px 下实测 353px 宽（工具栏可用宽度约 296px），
+   整条顶出视口。≤480px 改为独占一行并 2×2 换行，主按钮仍留在上一行。 */
+@media (max-width: 480px) {
+    .dr-kpi-line {
+        flex: 1 1 100%;
+        max-width: 100%;
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+    .dr-kpi-line__item { flex: 1 1 calc(50% - 2px); min-width: 0; }
+}
+
+/* 三视图分段控件：第 4 节把全站 30/44px 压到了 28px，触屏上过矮。
+   必须放在 28px 规则之后，否则同权重会被覆盖。 */
+@media (max-width: 640px) {
+    .dr-view-tabs .seg-tabs__item[role="tab"] { height: 36px; }
+}
+
+/* ≤480px 月历只有 7×40px 的格子：一条 12px 的「18:00 + 标题」放不下，
+   会被裁成只剩「18:」。此时只保留时间、隐藏标题（title 仍可长按/悬停查看），
+   保证每条至少显示完整时刻，而不是半截数字。 */
+@media (max-width: 480px) {
+    .dr-cal__cell { min-height: 64px; padding: 3px 2px; }
+    .dr-cal__chip { min-height: 20px; padding: 1px 2px; gap: 0; font-size: 10px; line-height: 18px; }
+    .dr-cal__chip-time { font-size: 10px; letter-spacing: -0.02em; }
+    .dr-cal__chip-text { display: none; }
+    .dr-cal__more { font-size: 10px; }
 }

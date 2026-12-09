@@ -79,5 +79,22 @@
         font-size: 13px; color: var(--c-text-secondary); white-space: nowrap;
     }
     .summary-cell { max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ≤480px：两个下拉+应用按钮排不进一行。标签改为纵向（文字在上、控件占满一行），
+       并压掉模板内联的 min-width:190/110px——否则整条筛选把页面撑出视口（320px 实测 +24px）。 */
+    @media (max-width: 480px) {
+        .task-filter-inline { width: 100%; }
+        .task-filter-inline label {
+            flex: 1 1 100%;
+            flex-wrap: wrap;
+            white-space: normal;
+        }
+        .task-filter-inline select.search-input {
+            flex: 1 1 100%;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100%;
+        }
+    }
 </style>
 {% endblock %}

@@ -150,7 +150,9 @@
     }
     .report-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        /* 320px 视口内容区仅 296px：minmax 的固定下限会把两个表卡顶出视口，
+           用 min(320px,100%) 让它在窄屏退回单列 */
+        grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
         gap: 1rem;
     }
     .report-grid .table-container { margin-top: 0; }

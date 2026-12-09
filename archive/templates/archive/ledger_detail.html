@@ -23,6 +23,18 @@
     .lgd-table tbody tr:hover { background: var(--c-primary-subtle); }
     .lgd-actions-cell { display: flex; gap: 6px; flex-wrap: nowrap; }
     .lgd-empty { text-align: center; color: var(--c-text-secondary); padding: 2.5rem 0; }
+
+    /* 窄屏：工具条整行换行。此前 nowrap + overflow-x:auto 把「搜索」按钮
+       压到 48px（文字折成两行）、「导出」半截悬在视口外要横滚才够得着。
+       操作按钮等宽铺满每行，换行后不再长短参差。 */
+    @media (max-width: 640px) {
+        .lgd-toolbar { flex-wrap: wrap; overflow-x: visible; }
+        .lgd-toolbar form { flex: 1 1 100%; }
+        .lgd-toolbar .form-control { min-width: 0; flex: 1 1 auto; }
+        .lgd-toolbar .btn { white-space: nowrap; }
+        .lgd-toolbar .lgd-actions { margin-left: 0; flex-wrap: wrap; width: 100%; }
+        .lgd-toolbar .lgd-actions .btn { flex: 1 1 0; min-width: max-content; justify-content: center; }
+    }
 </style>
 {% endblock %}
 

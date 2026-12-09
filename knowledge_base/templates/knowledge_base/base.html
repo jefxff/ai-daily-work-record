@@ -431,6 +431,15 @@
         }
     }
 
+    /* 手机端右栏：分类/标签都是可点选项，26~32px 高在触屏上偏小，统一放大热区 */
+    @media (max-width: 640px) {
+        .kb-side-report-link, .kb-side-btn { min-height: 34px; }
+        .kb-side-btn { padding: 6px 10px; }
+        .kb-side-list-item { min-height: 40px; }
+        .kb-cat-caret { width: 32px; height: 40px; }
+        .tag-item { min-height: 36px; padding: 0.4rem 0.8rem; }
+    }
+
     /* 打印：单列、取消限宽与吸顶。右栏不再并排（纸质版没有滚动交互），
        顺排到正文之后即可，避免绝对/粘性定位把内容压到纸张外。 */
     @media print {

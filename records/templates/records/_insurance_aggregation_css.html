@@ -2,7 +2,7 @@
 /* 保险只读聚合：指标卡、工具栏、表格、时间线。仅使用项目设计令牌。 */
 .ins-dashboard {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
     gap: 12px;
     margin-bottom: 16px;
 }
@@ -34,6 +34,12 @@
     color: var(--c-text);
     font-variant-numeric: tabular-nums;
 }
+
+/* 保单金额位数不固定，「¥6029368」已几乎占满 150px 卡片；窄屏按视口缩放，
+   避免更长的金额把统计卡撑出横向滚动。 */
+@media (max-width: 480px) {
+    .ins-stat-value { font-size: clamp(0.95rem, 4.6vw, 1.55rem); overflow-wrap: anywhere; }
+}
 /* 「含 N 个一次性」原先没有样式，继承了 1.55rem 主数字字号与红色，
    与「0」挤成「0+4一次性」并溢出单元格。改为卡片右上角的独立小徽标：
    与主数字分行、等宽数字、中性色，不参与数字的阅读节奏。 */
@@ -56,7 +62,10 @@
     font-size: .75rem;
     color: var(--c-text-secondary);
     margin-top: 5px;
-    white-space: nowrap;
+    /* 允许折行：「应续未续（其中 N 个一次性）」在 2 列/6 列的窄卡片里
+       nowrap 会把文字顶出卡片边界（360px 实测溢出 3px）。 */
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 .ins-stat-card.expired .ins-stat-value { color: var(--c-danger); }
 .ins-stat-card.expiring .ins-stat-value,

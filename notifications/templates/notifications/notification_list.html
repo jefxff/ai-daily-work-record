@@ -24,6 +24,15 @@
     .notif-agg-badge { background: var(--c-warning-bg); color: var(--c-warning); border-radius: 4px; padding: 0 6px; font-size: 12px; font-weight: 500; }
     .filter-chip.active { color: var(--c-primary); border-color: var(--c-border-hover); }
 
+    /* 窄屏：右侧三个操作按钮（查看/标为已读/撤回）不收缩，会把标题正文挤成
+       一字一行（320px 实测正文列仅剩 40px）。改为正文整行、操作另起一行等宽铺满。 */
+    @media (max-width: 640px) {
+        .notif-item { flex-wrap: wrap; padding: 12px 14px; }
+        .notif-main { flex: 1 1 calc(100% - 20px); }
+        .notif-actions { width: 100%; margin-left: 20px; }
+        .notif-actions .btn { flex: 1 1 0; min-width: max-content; white-space: nowrap; justify-content: center; }
+    }
+
     /* 定时任务跳转入口：任务表已拆到 /notifications/tasks/，这里只留一条索引 */
     .notif-task-link {
         flex: 1 1 100%;

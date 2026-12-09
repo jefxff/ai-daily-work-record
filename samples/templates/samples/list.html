@@ -76,6 +76,16 @@
     .q-chip.active { color: var(--c-surface); background: var(--c-primary); border-color: var(--c-primary); font-weight: 500; }
     /* 已删除行 */
     .row-deleted td { color: var(--c-text-tertiary) !important; background: var(--c-surface-sunken) !important; }
+
+    /* 窄屏：chips 换行后，右对齐的「导出 Excel / ＋送样登记」会孤悬在第二行
+       尾部，与 chips 长短参差。改为独占一行、两按钮等宽铺满；
+       筛选行尾部「查询 / 重置」同样整行等分。 */
+    @media (max-width: 640px) {
+        .chip-actions { flex: 1 1 100%; margin-left: 0; }
+        .chip-actions .btn-primary, .chip-actions .btn-secondary { flex: 1 1 0; min-width: max-content; justify-content: center; }
+        .filter-row .form-actions { flex: 1 1 100%; }
+        .filter-row .form-actions .btn-primary, .filter-row .form-actions .btn-secondary { flex: 1 1 0; min-width: max-content; justify-content: center; }
+    }
 </style>
 {% endblock %}
 

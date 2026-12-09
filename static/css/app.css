@@ -1315,8 +1315,11 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
         .pagination-info .page-item.pag-ellipsis .page-link:hover { color: var(--c-text-tertiary); background: transparent; border-color: transparent; }
         .per-page-select { border: 1px solid var(--c-border-strong); border-radius: 6px; padding: 3px 6px; font-size: 13px; color: var(--c-text-secondary); background: var(--c-surface); }
         @media (max-width: 768px) {
-            .pagination-info { flex-direction: column; justify-content: center; }
-            .pagination-info .pag-controls { justify-content: center; }
+            .pagination-info { flex-direction: column; justify-content: center; padding: 0.75rem; }
+            .pagination-info .pag-controls { justify-content: center; width: 100%; gap: 0.75rem; }
+            /* 页码必须可换行：320px 下每页 28~44px 的按钮 + 首页/末页/省略号
+               必然超过可用宽度，nowrap 会把「下一页」「跳至」整体推到视口外。 */
+            .pagination-info ul.pagination { flex-wrap: wrap; justify-content: center; }
         }
 
         /* KPI 迷你趋势条 */
@@ -1520,7 +1523,8 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
 .home-module__main { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; color: var(--c-text); }
 /* 次级指标固定两行：缺数据也占位，卡片之间才能横向对齐 */
 .home-module__subs { display: flex; flex-direction: column; gap: 0.125rem; margin-top: auto; }
-.home-module__sub { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; min-height: 1.125rem; font-size: 0.75rem; color: var(--c-text-tertiary); }
+.home-module__sub { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; min-height: 1.125rem; font-size: 0.75rem; color: var(--c-text-tertiary); flex-wrap: wrap; }
+.home-module__sub > span { white-space: nowrap; }
 .home-module__sub b { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; color: var(--c-text-secondary); font-variant-numeric: tabular-nums; }
 /* 页脚槽位：仅「每日记录」有环比 + 迷你趋势；无历史序列的模块不渲染 foot，
    卡片靠 min-height 对齐，不再用一排灰色「—」占位（无信息且制造视觉噪声） */

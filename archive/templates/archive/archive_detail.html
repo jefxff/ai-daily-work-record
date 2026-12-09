@@ -57,7 +57,18 @@
     .arc-quick-value { font-size: 0.88rem; color: var(--c-text); font-weight: 600; margin-top: 0.15rem; }
 
     /* 响应式：窄屏单列 */
-    @media (max-width: 640px) { .arc-info-grid { grid-template-columns: 1fr; } .arc-qrcode-box { max-width: 220px; } }
+    @media (max-width: 640px) {
+        .arc-info-grid { grid-template-columns: 1fr; }
+        .arc-qrcode-box { max-width: 220px; }
+        /* 附件行：64px 缩略图后剩余宽度放不下「在线预览/下载/删除」一排，
+           按钮会被压成两行方块。操作按钮组是 .arc-att-info 的兄弟节点，
+           换行后独占整行、按钮等宽铺满，不再长短参差。 */
+        .arc-attachment-row { flex-wrap: wrap; }
+        .arc-att-info { flex: 1 1 calc(100% - 78px); }
+        .arc-attachment-row > .d-flex { flex: 1 1 100%; flex-wrap: wrap; }
+        .arc-attachment-row > .d-flex .btn,
+        .arc-attachment-row > .d-flex form > .btn { flex: 1 1 0; min-width: max-content; white-space: nowrap; justify-content: center; }
+    }
 </style>
 {% endblock %}
 

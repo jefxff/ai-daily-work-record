@@ -166,6 +166,11 @@
         .lg-toolbar .lg-search { flex: 1 1 100%; }
         .lg-toolbar .form-select { flex: 1 1 calc(50% - 3px); min-width: 0; max-width: none; }
         .lg-toolbar .tb-more { margin-left: auto; }
+        /* 「更多」在窄屏可能贴左（无新建权限时是唯一按钮），右对齐菜单会伸到视口外
+           （320px 实测 left=-77）。以整条工具栏为包含块全宽展开。 */
+        .lg-toolbar { position: relative; }
+        .lg-toolbar .tb-more { position: static; }
+        .lg-toolbar .tb-more-menu { left: 0; right: 0; min-width: 0; width: auto; }
     }
     /* 页码多时允许换行：33 个台账 / 每页 3 个 = 11 页，单行放不进手机宽度 */
     .pagination-info .pagination { flex-wrap: wrap; row-gap: 4px; }

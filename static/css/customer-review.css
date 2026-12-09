@@ -818,6 +818,8 @@
 .wt-sample__title {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;   /* 320px 下「日期|金额|收款方」一串会顶出视口，允许换行 */
+  row-gap: 2px;
   gap: var(--sp-3);
   padding: 9px var(--sp-3);
   background: var(--c-surface-sunken);

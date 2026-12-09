@@ -1262,9 +1262,28 @@ th[aria-sort="descending"] .th-sort__ind::before { display: none; }
   background: var(--c-surface-sunken);
   text-decoration: none;
 }
-/* 窄屏菜单可能被视口右缘裁切：改为左对齐展开 */
+/* 窄屏菜单：不再以按钮自身为基准（按钮换行后可能贴左或贴右，
+   以按钮左/右对齐都会把菜单推出视口），改为贴整条操作条展开。
+   .page-actions 在 ≤640px 已是 position:relative，把 details 改为
+   static 后，绝对定位的菜单即以操作条为包含块。 */
 @media (max-width: 640px) {
-  .tb-more-menu { right: auto; left: 0; }
+  .page-actions .tb-more,
+  .page-actions .cr-add { position: static; }
+  .page-actions .tb-more-menu,
+  .page-actions .cr-add__menu {
+    left: 0;
+    right: 0;
+    min-width: 0;
+    width: auto;
+  }
+
+  /* 卡片头部的动作按钮组（详情页常见「编辑/借阅/删除/年审登记…」）：
+     标题占位后按钮被压到 35px 宽、文字竖排。标题一行，按钮整行换行；
+     按钮等宽铺满整行（flex:1 1 0），换行后每行也都占满，不再参差不齐。 */
+  .card-header { flex-wrap: wrap; row-gap: 8px; }
+  .card-header > .d-flex { flex: 1 1 100%; flex-wrap: wrap; }
+  .card-header > .d-flex > .btn,
+  .card-header > .d-flex > form > .btn { flex: 1 1 0; min-width: max-content; white-space: nowrap; justify-content: center; }
 }
 
 /* 列设置与「更多」在打印与卡片模式下不参与布局 */
