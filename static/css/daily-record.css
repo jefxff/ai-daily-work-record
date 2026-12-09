@@ -822,11 +822,11 @@
     pointer-events: none;
 }
 
-/* 3.7 保存条：贴住表单底部，长表单滚到哪都能提交 */
+/* 3.7 保存条：落在表单末尾。
+   原先 sticky bottom:0 在高视口下会停在文档流原位（sticky 只在包含块高度内生效），
+   操作条离视口底一大截、下面还拖一段空白，看着像悬浮在页面中间。
+   改为普通文档流后稳定跟在最后一个字段下面，不随滚动飘。 */
 .dr-form-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: var(--z-sticky);
     display: flex;
     align-items: center;
     gap: var(--sp-3);
