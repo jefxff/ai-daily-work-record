@@ -21,4 +21,4 @@ bleach==6.4.0
 qrcode==8.2
 Pillow==13.0.0
 # 备份中心 AES（Fernet）加密与 API Token 摘要
-cryptography==50.0.2
+cryptography==51.0.1
