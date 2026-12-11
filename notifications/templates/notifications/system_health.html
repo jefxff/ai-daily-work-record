@@ -77,6 +77,8 @@
         border: none;
         border-radius: var(--r-full);
         overflow: hidden;
+        /* 槽底：Firefox 取元素自身背景，不写会露出 UA 的 #e6e6e6 浅灰 */
+        background: var(--c-surface-sunken);
     }
     .disk-progress::-webkit-progress-bar { background: var(--c-surface-sunken); }
     .disk-progress::-webkit-progress-value { background: var(--c-primary); }

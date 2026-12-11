@@ -51,6 +51,9 @@ class SerializerFieldContractTests(TestCase):
     EXPECTED_DAILY_RECORD_FIELDS = {
         "id", "user", "record_date", "department", "work_content", "due_date",
         "status", "progress", "kb_enabled", "kb_visibility", "kb_doc", "kb_synced_at",
+        # 2026-12 每日记录改版：关联项目名。序列化器走 fields='__all__'，
+        # 新增字段会自动进入 API，这里显式登记，避免下次再静默扩张。
+        "project_name",
     }
 
     # 任何序列化器都不允许可写的敏感字段（新增字段命中即失败）

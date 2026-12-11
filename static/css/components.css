@@ -176,6 +176,19 @@
     background: var(--c-surface-sunken);
     border-radius: var(--r-sm) var(--r-sm) 0 0;
   }
+  /* 操作列：卡片模式下按钮不能沿用 space-between。
+     td 统一是「标签在左、值在右」的两端对齐，操作列里 3~4 枚按钮会被拆到两个角
+     （375 实测用户管理：第一行「通过 / 编辑·角色」贴右，第二行「重置密码」贴左、
+     「启用」贴右，中间留一大块空洞；数据备份：恢复/下载贴右、删除掉到下一行左侧）。
+     操作列改为「标签独占一行、按钮从左侧依次排开」，按钮多时按行左对齐堆叠。 */
+  .table--cards td[data-label="操作"] {
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    text-align: left;
+  }
+  .table--cards td[data-label="操作"]::before { flex: 0 0 100%; margin-bottom: 2px; }
+  .table--cards td[data-label="操作"] > * { flex: 0 0 auto; }
 }
 
 /* 筛选下拉面板：小屏定位修正。
@@ -1025,7 +1038,7 @@ td[data-label="操作"] > div { justify-content: center; }
 .role-matrix tr[data-module-group="system"] { background: var(--c-surface-sunken); }
 .role-matrix .role-matrix-key { color: var(--c-text-tertiary); font-size: 0.75rem; margin-left: 0.4rem; }
 .role-matrix .role-matrix-cell { text-align: center; }
-.role-matrix .role-matrix-na { color: var(--c-border-strong); }
+.role-matrix .role-matrix-na { color: var(--c-text-tertiary); }
 /* system 模块的高危附加动作（备份下载/数据恢复）跨列子行 */
 .role-matrix .role-matrix-extra-cell {
     text-align: left;
@@ -1364,7 +1377,8 @@ th[aria-sort="descending"] .th-sort__ind::before { display: none; }
   padding: 0 4px;
   border-radius: 8px;
   background: var(--c-primary);
-  color: var(--c-text-inverse);
+  /* 深色主题主色是亮蓝，白字只有 1.9:1，走 on-primary 令牌 */
+  color: var(--c-on-primary);
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
@@ -1814,3 +1828,126 @@ tr[data-href]:has(td .act-more[open]) > td { background: transparent; }
         .tb-more-menu > button,
         .tb-more-menu > form > button { min-height: 44px; }
     }
+
+/* ==========================================================================
+   13.x 系统模块：窄屏工具条与筛选表单
+   --------------------------------------------------------------------------
+   用户管理 / 角色管理 / 数据备份 / AI 外发审计 四页共用同一套操作条。
+   桌面端「一行铺开、按内容宽度排列」是合理的，窄屏下却会退化成：
+     · 下拉框被 .search-input 的 flex 基准拉伸成整行；
+     · 筛选与重置挤在行尾、宽度不等，或其中一枚被压缩到文字贴边；
+     · 列设置齿轮落单成一行 44px 的小方块；
+     · 主操作按钮与筛选区之间断层，各自占一行。
+   这里把工具条改成可预期的排布：搜索独占一行 → 两个下拉各半行 →
+   筛选/重置等分 + 齿轮 44px 收在行尾 → 主操作独占一行。
+   仅 ≤960px 生效，桌面端版式不变。
+   ========================================================================== */
+/* 基础层：与原先模板里的内联 flex 等价，保证桌面端版式一字不差 */
+.pa-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+.pa-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    min-width: 0;
+}
+/* 数据备份：桌面端沿用原内联值（左栏 flex:1 + 280px 下限；扫描表单 flex:1 + 520 上限），
+   窄屏覆盖见下方媒体查询 */
+.bk-create-main { flex: 1; min-width: 280px; }
+.bk-scan-form { flex: 1; max-width: 520px; }
+
+@media (max-width: 960px) {
+    /* 包裹层：筛选区在上、主操作在下 */
+    .pa-toolbar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+    .pa-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        width: 100%;
+        min-width: 0;
+    }
+    /* main.css 在 components.css 之后加载，给 .page-actions .search-input 设了
+       max-width:300px。小屏要按栅格等分，这里提高一级特异度把它压回去
+       （否则 768 下两个下拉各被截在 300px，右侧留一大块空白）。 */
+    .page-actions .pa-filters > .search-input { max-width: none; }
+    /* 先统一归零，再由下面几条分配列宽——避免 .search-input 的 min-width:240px
+       与 select 的 w-auto 在窄屏互相顶撞，导致某一行被撑破后随机换行。
+       注意 flex-basis 不能写 0：basis 为 0 的项在换行计算里 hypothetical size 是 0，
+       永远"放得下"，会和 basis:100% 的搜索框挤进同一行再一起收缩（实测角色下拉
+       被压成 43px，只剩一个"全"字）。给非零基准才能按预期断行。 */
+    .pa-filters > .search-input {
+        min-width: 0;
+        width: auto;
+        max-width: none;
+        flex: 1 1 40%;
+    }
+    /* 搜索框独占一行（不参与收缩）。main.css 在后面给 .page-actions .search-input
+       设了 max-width:300px，这里必须同层压回去，否则 100% 基准会被截成 300 */
+    .pa-filters > .search-input:first-child {
+        flex: 0 0 100%;
+        max-width: none;
+        width: 100%;
+    }
+    /* 筛选 / 重置等分剩余宽度 */
+    .pa-filters > .btn-transparent { flex: 1 1 40%; }
+    /* 列设置齿轮（JS 插在「重置」之后）：固定 44px，收在按钮行右端 */
+    .pa-filters > .col-settings-toggle { flex: 0 0 44px; margin-left: auto; }
+    /* 主操作独占一行 */
+    .pa-toolbar > .btn-primary { flex: 0 0 auto; width: 100%; }
+}
+
+@media (max-width: 640px) {
+    /* 只有一枚按钮的操作条（AI 审计的「返回 AI 看板」）不要被 flex-grow 拉成整行 */
+    .page-actions > a:only-child { flex: 0 0 auto; }
+
+    /* AI 外发审计：三个字段各占一行，输入框铺满，勾选与按钮行分开 */
+    .aiq-filter {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px;
+    }
+    .aiq-filter__field { width: auto; }
+    .aiq-filter__field input { width: 100%; }
+    .aiq-filter__check { padding-bottom: 0; }
+    .aiq-filter__actions { margin-left: 0; }
+    .aiq-filter__actions > * {
+        flex: 1 1 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    /* 数据备份：卡片头「标题 + 扫描目录」堆叠，扫描输入框不再被压成 150px。
+       Bootstrap 的 .align-items-center 带 !important，必须同样用 !important 才压得住 */
+    .bk-list-head {
+        flex-direction: column !important;
+        align-items: stretch !important;
+    }
+    .bk-list-head > form { width: 100%; max-width: none; }
+    .bk-scan-form > input { min-width: 0; flex: 1 1 auto; }
+    /* 创建备份：左栏取消 280px 下限，一键备份按钮占满整行 */
+    .bk-create-main { min-width: 0 !important; }
+    .bk-create-actions { width: 100%; }
+    .bk-create-actions > .btn { width: 100%; }
+    /* 默认存储路径的 code 独占一行，避免 "C:\..." 被从盘符后断开 */
+    #backupCenter .form-check-label code { display: block; margin-top: 2px; word-break: break-all; }
+}

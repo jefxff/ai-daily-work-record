@@ -835,6 +835,167 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
             background: var(--c-surface);
         }
 
+        /* === Bootstrap 遗留组件的主题对齐 ===
+           框架自带的 outline 按钮、bg-* 徽章把颜色写死在 --bs-btn-* 里，
+           深色主题下会出现「#6c757d 灰字压深底」「白字压亮黄底」这类失真。
+           这里只改配色，不动尺寸与布局。 */
+        .btn-outline-secondary {
+            --bs-btn-color: var(--c-text-secondary);
+            --bs-btn-border-color: var(--c-border-strong);
+            --bs-btn-hover-color: var(--c-on-primary);
+            --bs-btn-hover-bg: var(--c-neutral);
+            --bs-btn-hover-border-color: var(--c-neutral);
+            --bs-btn-active-color: var(--c-on-primary);
+            --bs-btn-active-bg: var(--c-neutral);
+            --bs-btn-active-border-color: var(--c-neutral);
+            --bs-btn-disabled-color: var(--c-text-disabled);
+            --bs-btn-disabled-border-color: var(--c-border);
+        }
+        .btn-outline-primary {
+            --bs-btn-color: var(--c-primary);
+            --bs-btn-border-color: var(--c-primary);
+            --bs-btn-hover-color: var(--c-on-primary);
+            --bs-btn-hover-bg: var(--c-primary);
+            --bs-btn-hover-border-color: var(--c-primary);
+            --bs-btn-active-color: var(--c-on-primary);
+            --bs-btn-active-bg: var(--c-primary-active);
+            --bs-btn-active-border-color: var(--c-primary-active);
+        }
+        .btn-outline-danger {
+            --bs-btn-color: var(--c-danger);
+            --bs-btn-border-color: var(--c-danger);
+            --bs-btn-hover-color: var(--c-on-primary);
+            --bs-btn-hover-bg: var(--c-danger);
+            --bs-btn-hover-border-color: var(--c-danger);
+            --bs-btn-active-color: var(--c-on-primary);
+            --bs-btn-active-bg: var(--c-danger);
+            --bs-btn-active-border-color: var(--c-danger);
+        }
+        .btn-outline-success {
+            --bs-btn-color: var(--c-success);
+            --bs-btn-border-color: var(--c-success);
+            --bs-btn-hover-color: var(--c-on-primary);
+            --bs-btn-hover-bg: var(--c-success);
+            --bs-btn-hover-border-color: var(--c-success);
+            --bs-btn-active-color: var(--c-on-primary);
+            --bs-btn-active-bg: var(--c-success);
+            --bs-btn-active-border-color: var(--c-success);
+        }
+        .btn-outline-warning {
+            --bs-btn-color: var(--c-warning);
+            --bs-btn-border-color: var(--c-warning);
+            --bs-btn-hover-color: var(--c-on-primary);
+            --bs-btn-hover-bg: var(--c-warning);
+            --bs-btn-hover-border-color: var(--c-warning);
+        }
+        .btn-outline-info {
+            --bs-btn-color: var(--c-info);
+            --bs-btn-border-color: var(--c-info);
+            --bs-btn-hover-color: var(--c-on-primary);
+            --bs-btn-hover-bg: var(--c-info);
+            --bs-btn-hover-border-color: var(--c-info);
+        }
+        /* 提示条：框架的 alert 底色取自 --bs-*-bg-subtle（固定浅色），
+           深色主题下会浮出一整块浅蓝/浅黄。改挂到项目的「深字浅底」令牌上。 */
+        .alert-info {
+            --bs-alert-color: var(--c-info);
+            --bs-alert-bg: var(--c-info-bg);
+            --bs-alert-border-color: var(--c-info-line);
+        }
+        .alert-success {
+            --bs-alert-color: var(--c-success);
+            --bs-alert-bg: var(--c-success-bg);
+            --bs-alert-border-color: var(--c-success-line);
+        }
+        .alert-warning {
+            --bs-alert-color: var(--c-warning);
+            --bs-alert-bg: var(--c-warning-bg);
+            --bs-alert-border-color: var(--c-warning-line);
+        }
+        .alert-danger {
+            --bs-alert-color: var(--c-danger);
+            --bs-alert-bg: var(--c-danger-bg);
+            --bs-alert-border-color: var(--c-danger-line);
+        }
+        .alert-secondary, .alert-light {
+            --bs-alert-color: var(--c-text-secondary);
+            --bs-alert-bg: var(--c-surface-sunken);
+            --bs-alert-border-color: var(--c-border);
+        }
+        /* 文字按钮（返回/取消）：主色在页面底色上只有 4.46:1，刚好卡在 AA 线下方
+           （主色是按白底 5.0:1 定的，页面底比纯白灰一档）。改用深一档的主色，
+           两套主题都在 6:1 以上，观感几乎不变。 */
+        .btn-link {
+            --bs-btn-color: var(--c-primary-active);
+            --bs-btn-hover-color: var(--c-primary);
+            --bs-btn-active-color: var(--c-primary-active);
+        }
+        /* 实心徽章：底是主色/警示色，字要用 on-primary，白字在亮底上只有 1.6~1.9:1 */
+        .badge.bg-primary {
+            background: var(--c-primary) !important;
+            color: var(--c-on-primary) !important;
+        }
+        /* 其余状态徽章回归项目既定的「深字浅底」，与 records 的状态胶囊同观感：
+           深色主题下实心浅绿/浅灰底配白字只有 2.1:1，是这类徽章唯一会失效的地方。 */
+        .badge.bg-secondary {
+            background: var(--c-neutral-bg) !important;
+            color: var(--c-neutral) !important;
+        }
+        .badge.bg-success {
+            background: var(--c-success-bg) !important;
+            color: var(--c-success) !important;
+        }
+        .badge.bg-danger {
+            background: var(--c-danger-bg) !important;
+            color: var(--c-danger) !important;
+        }
+        .badge.bg-info {
+            background: var(--c-info-bg) !important;
+            color: var(--c-info) !important;
+        }
+        .badge.bg-warning {
+            background: var(--c-warning-bg) !important;
+            color: var(--c-warning) !important;
+        }
+        .badge.bg-light {
+            background: var(--c-surface-sunken) !important;
+            color: var(--c-text-secondary) !important;
+        }
+        /* 工具类：框架用 !important + --bs-*-rgb，令牌映射不到，单独覆盖 */
+        .text-body { color: var(--c-text) !important; }
+        .text-secondary { color: var(--c-text-secondary) !important; }
+        .text-danger { color: var(--c-danger) !important; }
+        .text-success { color: var(--c-success) !important; }
+        .text-warning { color: var(--c-warning) !important; }
+        .text-info { color: var(--c-info) !important; }
+        .text-primary { color: var(--c-primary) !important; }
+
+        /* 复选框 / 单选框：Bootstrap 用 appearance:none 自绘，
+           底色取 --bs-form-check-bg（默认 = 页面底色）、描边取 --bs-border-color，
+           在深色主题下就是「深底 + 几乎同色的细边」，等于看不见。
+           这里把底色抬到卡片层、描边抬到输入框级别的 3:1，勾选态用 on-primary 勾。
+           原生控件（无 .form-check-input 类）由 tokens.css 的 color-scheme 兜底。 */
+        .form-check-input {
+            --bs-form-check-bg: var(--c-surface);
+            background-color: var(--c-surface);
+            border-color: var(--c-border-strong);
+        }
+        .form-check-input:checked {
+            background-color: var(--c-primary);
+            border-color: var(--c-primary);
+        }
+        .form-check-input:focus {
+            border-color: var(--c-primary);
+            box-shadow: 0 0 0 3px var(--c-primary-ring);
+        }
+        /* 勾：浅色主题白勾压深蓝；深色主题主色是亮蓝，勾改深色 */
+        [data-theme="dark"] .form-check-input:checked[type="checkbox"] {
+            --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%230d1117' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+        }
+        [data-theme="dark"] .form-check-input:checked[type="radio"] {
+            --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%230d1117'/%3e%3c/svg%3e");
+        }
+
         /* === 搜索框 === */
         .search-input {
             background: var(--c-surface-sunken);
@@ -926,10 +1087,8 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
         .bg-warning { background: var(--c-warning); }
         .bg-success { background: var(--c-success); }
         .bg-danger { background: var(--c-danger); }
-        /* Bootstrap .bg-primary 的字面色值 #0d6efd 绕过令牌，统一收敛到主色 */
-        .badge.bg-primary { background: var(--c-primary) !important; color: #fff; }
-        .text-warning { color: var(--c-warning); }
-        .text-success { color: var(--c-success); }
+        /* .badge.bg-primary 与 .text-* 的主题对齐集中写在上方「Bootstrap 遗留组件」块，
+           此处不再重复声明，避免两处 !important 互相打架。 */
 
         /* === 详情卡片 === */
         .detail-card {
@@ -1352,7 +1511,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
 
         /* 全局 Toast */
         .toast-container { position: fixed; top: 70px; right: 20px; z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; }
-        .app-toast { min-width: 220px; padding: 10px 16px; border-radius: 6px; color: var(--c-surface); font-size: 14px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); animation: toastIn 0.25s ease; }
+        .app-toast { min-width: 220px; padding: 10px 16px; border-radius: 6px; color: var(--c-on-primary); font-size: 14px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); animation: toastIn 0.25s ease; }
         .app-toast.success { background: var(--c-success); }
         .app-toast.error { background: var(--c-danger); }
         .app-toast.info { background: var(--c-primary); }
@@ -1767,8 +1926,8 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
                 border-color var(--dur-fast) var(--ease-out),
                 color var(--dur-fast) var(--ease-out);
 }
-.filter-apply { background: var(--c-primary); color: var(--c-text-inverse); }
-.filter-apply:hover { background: var(--c-primary-hover); color: var(--c-text-inverse); }
+.filter-apply { background: var(--c-primary); color: var(--c-on-primary); }
+.filter-apply:hover { background: var(--c-primary-hover); color: var(--c-on-primary); }
 .filter-reset { background: var(--c-surface-sunken); color: var(--c-text-secondary); border-color: var(--c-border); }
 .filter-reset:hover { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border-strong); }
 

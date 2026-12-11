@@ -12,6 +12,10 @@
    ========================================================================== */
 
 :root {
+  /* 让浏览器把「控件自绘」的部分也当浅色处理：原生复选框、日期选择器、
+     下拉箭头、滚动条。不声明的话，深色主题下这些零件会保持亮色。 */
+  color-scheme: light;
+
   /* ---------- 色彩：结构层 ---------- */
   /* 主色只承担"可交互"语义：链接、主按钮、选中态、焦点
      取值：Ant Design 蓝的深一档 #096dd9，对白底 5.0:1，满足 WCAG 2.2 AA 4.5:1
@@ -44,6 +48,10 @@
   --c-text-disabled:    #a0a6b0;
   --c-text-inverse:     #f4f6f9;
   --c-text-inverse-dim: #9aa3b2;   /* 反色块上的次级文字 */
+  /* 主色实心块上的文字。浅色主题主色深、配白字；深色主题主色是亮蓝，
+     白字只有 1.9:1，必须反过来配深字。凡是「background: 主色」的地方都用它，
+     不要再用 --c-surface 凑数（那个值在深色主题下是深色面板色，语义不对）。 */
+  --c-on-primary:       #ffffff;
 
   /* ---------- 色彩：界线层 ---------- */
   --c-border:           #e4e7ec;   /* 装饰性分隔线（表格行、卡片边） */
@@ -163,6 +171,8 @@
         必须先清掉那些 !important —— 这是本次重构的前置条件，不是可选项。
    ========================================================================== */
 [data-theme="dark"] {
+  color-scheme: dark;
+
   --c-primary:          #69b1ff;
   --c-primary-hover:    #91caff;
   --c-primary-active:   #4096ff;
@@ -186,6 +196,7 @@
   --c-text-disabled:    #5d6673;
   --c-text-inverse:     #e8ecf2;
   --c-text-inverse-dim: #8d97a6;
+  --c-on-primary:       #0d1117;
 
   --c-border:           #2a323d;
   --c-border-strong:    #6b7686;
@@ -213,4 +224,53 @@
   --sh-3: 0 18px 44px rgba(0, 0, 0, 0.6);
   --sh-card: 0 2px 10px rgba(0, 0, 0, 0.5);
   --sh-pop: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+
+/* ============================================================================
+   Bootstrap 变量对齐（框架 → 令牌）
+
+   Bootstrap 5.3 把颜色收敛进 --bs-* 自定义属性，但**取值与主题无关**：
+     body                → color: var(--bs-body-color)     固定 #212529
+     .text-muted         → color: var(--bs-secondary-color) 固定 rgba(33,37,41,.75)
+     code                → color: var(--bs-code-color)      固定 #d63384
+     .form-control[readonly] → background: var(--bs-secondary-bg) 固定 #e9ecef
+   凡是"继承 body 颜色、自己没有声明 color"的元素——表单 label、h3/h6、
+   .weekly-stat-num、p.ai-hint 之类——在深色主题下就变成深底深字。
+
+   映射放这里而不是逐页补 color：data-theme 挂在 <html> 上，而 :root 就是 <html>，
+   var() 在 html 上解析，所以映射一次即随主题自动切换，不必写两套声明。
+
+   注意：--bs-*-rgb 必须是裸数字三元组（框架用 rgba(var(--x-rgb), α)），
+   不能直接塞 var(--c-danger)，因此按主题各写一份。
+   ========================================================================== */
+:root {
+  --bs-body-color:        var(--c-text);
+  --bs-body-bg:           var(--c-bg);
+  --bs-emphasis-color:    var(--c-text);
+  --bs-secondary-color:   var(--c-text-secondary);
+  --bs-tertiary-color:    var(--c-text-tertiary);
+  --bs-secondary-bg:      var(--c-surface-sunken);
+  --bs-tertiary-bg:       var(--c-surface-sunken);
+  --bs-border-color:      var(--c-border);
+  --bs-link-color:        var(--c-primary);
+  --bs-link-hover-color:  var(--c-primary-hover);
+  --bs-code-color:        var(--c-code);
+  --bs-highlight-bg:      var(--c-warning-bg);
+  /* 状态色三元组：与令牌同源，浅色主题取 6 号色 */
+  --bs-primary-rgb:  9, 109, 217;
+  --bs-secondary-rgb: 92, 99, 112;
+  --bs-success-rgb:  35, 120, 4;
+  --bs-danger-rgb:   207, 19, 34;
+  --bs-warning-rgb:  180, 83, 9;
+  --bs-info-rgb:     0, 80, 179;
+}
+
+[data-theme="dark"] {
+  /* 深色主题的 4 号色（浅色相），保证在 #161b23 上仍 >4.5:1 */
+  --bs-primary-rgb:  105, 177, 255;
+  --bs-secondary-rgb: 166, 175, 189;
+  --bs-success-rgb:  108, 197, 108;
+  --bs-danger-rgb:   255, 120, 117;
+  --bs-warning-rgb:  255, 180, 77;
+  --bs-info-rgb:     169, 182, 200;
 }

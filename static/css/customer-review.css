@@ -145,7 +145,7 @@
   color: var(--c-text);
   font-variant-numeric: tabular-nums;
 }
-.cr-ratio__value.is-empty { color: var(--c-text-disabled); font-weight: 400; }
+.cr-ratio__value.is-empty { color: var(--c-text-tertiary); font-weight: 400; }
 .cr-ratio__value.is-warn { color: var(--c-warning); }
 .cr-ratio__value.is-bad { color: var(--c-danger); }
 .cr-ratio__value.is-good { color: var(--c-success); }
@@ -661,7 +661,7 @@
 .cr-kv__item { min-width: 0; }
 .cr-kv__k { font-size: 0.72rem; color: var(--c-text-tertiary); }
 .cr-kv__v { font-size: 0.84rem; color: var(--c-text); margin-top: 2px; word-break: break-all; }
-.cr-kv__v.is-empty { color: var(--c-text-disabled); }
+.cr-kv__v.is-empty { color: var(--c-text-tertiary); }
 
 .cr-banner {
   display: flex;
@@ -796,7 +796,7 @@
 .cr-submit-note { font-size: 0.7rem; color: var(--c-text-tertiary); margin-top: var(--sp-2); line-height: 1.55; }
 
 .rv-got { font-size: 0.95rem; font-weight: 600; color: var(--c-primary); font-variant-numeric: tabular-nums; }
-.rv-none { font-size: 0.76rem; color: var(--c-text-disabled); }
+.rv-none { font-size: 0.76rem; color: var(--c-text-tertiary); }
 .cr-sec-title {
   margin: var(--sp-5) 0 var(--sp-2);
   font-family: var(--font-display);

@@ -218,7 +218,7 @@
     .kb-doc-title { font-size: 1.1rem; font-weight: 600; color: var(--c-text); margin: 0; }
     .kb-doc-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
     .kb-search-form { display: flex; gap: 0.4rem; }
-    .kb-search-input { border: 1px solid var(--c-border-strong); border-radius: 4px; padding: 5px 11px; font-size: 0.85rem; width: 200px; color: var(--c-text); outline: none; transition: all 0.2s ease; }
+    .kb-search-input { border: 1px solid var(--c-border-strong); border-radius: 4px; padding: 5px 11px; font-size: 0.85rem; width: 200px; color: var(--c-text); background: var(--c-surface); outline: none; transition: all 0.2s ease; }
     .kb-search-input:focus { border-color: var(--c-primary); box-shadow: 0 0 0 2px var(--c-primary-ring); }
     .kb-search-btn { border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text-secondary); border-radius: 4px; padding: 5px 12px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s ease; }
     .kb-search-btn:hover { color: var(--c-primary); border-color: var(--c-primary); }
@@ -245,6 +245,17 @@
     .kb-pi-6 { --kb-cat: #a32d2d; }  /* 绛红 */
     .kb-pi-7 { --kb-cat: #5f5e5a; }  /* 石灰 */
     .kb-pi-none { --kb-cat: var(--c-border-strong); }
+    /* 深色主题：同一批色相提亮到 4 号色，否则 #0f6e56 这类深色压在
+       #12171e 上只有 2.6:1，分类名读不出来。色条与 hover 描边同源，
+       一并变亮，卡片色相仍然一一对应。 */
+    [data-theme="dark"] .kb-pi-0 { --kb-cat: #6cb2f0; }
+    [data-theme="dark"] .kb-pi-1 { --kb-cat: #4fc4a4; }
+    [data-theme="dark"] .kb-pi-2 { --kb-cat: #f08aa8; }
+    [data-theme="dark"] .kb-pi-3 { --kb-cat: #a99cf5; }
+    [data-theme="dark"] .kb-pi-4 { --kb-cat: #9bcf5f; }
+    [data-theme="dark"] .kb-pi-5 { --kb-cat: #e0a75a; }
+    [data-theme="dark"] .kb-pi-6 { --kb-cat: #ef8b8b; }
+    [data-theme="dark"] .kb-pi-7 { --kb-cat: #b9b7b0; }
     .kb-doc-item:hover .kb-doc-item-title { color: var(--kb-cat, var(--c-primary)); }
     .kb-doc-item .kb-chip-cat { background: var(--c-surface-sunken); color: var(--kb-cat, var(--c-primary)); font-weight: 500; }
 

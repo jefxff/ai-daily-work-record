@@ -8,7 +8,7 @@
     border-radius: 50%;
     border: 1px solid var(--c-border, #e4e7ec);
     background: var(--c-primary, #096dd9);
-    color: #fff;
+    color: var(--c-on-primary, #fff);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -153,6 +153,9 @@ body.copilot-dragging {
     align-items: center;
     justify-content: center;
     border-radius: 6px;
+    /* 显式透明：不写会露出浏览器给 <button> 的默认浅灰底（#e9e9ed 一类），
+       深色主题下面板上会浮出一排浅色小方块 */
+    background: transparent;
     color: var(--c-text-secondary, #5c6370);
     line-height: 1;
     transition: background .15s ease, color .15s ease;
@@ -407,7 +410,7 @@ body.copilot-dragging {
     border-radius: 8px;
     border: 1px solid var(--c-primary, #096dd9);
     background: var(--c-primary, #096dd9);
-    color: #fff;
+    color: var(--c-on-primary, #fff);
     font-size: 13px;
     cursor: pointer;
 }
