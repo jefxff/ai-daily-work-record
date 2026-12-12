@@ -182,6 +182,34 @@ class OutlineSaveTests(TestCase):
         resp = self.c.put(self.url, data='not-json', content_type='application/json')
         self.assertEqual(resp.status_code, 400)
 
+    def test_empty_tree_rejected_and_content_preserved(self):
+        """审查 P0-12：空树保存必须被拒，绝不清空既有正文与节点。"""
+        _put(self.c, self.url, {'base_version': 1, 'tree': [
+            {'uid': 'aaa111bbb222', 'text': '甲'}]})
+        self.doc.refresh_from_db()
+        before_content = self.doc.content
+        before_count = KnowledgeNode.objects.count()
+
+        resp = _put(self.c, self.url, {'base_version': 2, 'tree': []})
+        self.assertEqual(resp.status_code, 400)
+        self.assertFalse(resp.json()['ok'])
+
+        self.doc.refresh_from_db()
+        self.assertEqual(self.doc.content, before_content)
+        self.assertEqual(self.doc.tree_version, 2, '被拒的保存不得推进版本号')
+        self.assertEqual(KnowledgeNode.objects.count(), before_count)
+
+    def test_save_logs_before_and_after_snapshot(self):
+        """留痕必须带旧正文快照，否则覆写后无从回滚（审查 P0-12）。"""
+        self.doc.refresh_from_db()
+        original = self.doc.content
+        _put(self.c, self.url, {'base_version': 1, 'tree': [{'text': '甲'}]})
+        log = OperationLog.objects.filter(
+            module_type='知识库', operation_type='大纲保存').order_by('-id').first()
+        self.assertIsNotNone(log)
+        self.assertEqual((log.before_json or {}).get('content'), original)
+        self.assertIn('甲', (log.after_json or {}).get('content', ''))
+
 
 class OutlineSavePermissionTests(TestCase):
     """写权限：owner 专属；公开他人只读；私有他人 404 不泄露。"""

@@ -24,8 +24,15 @@ from . import services
 class PathWhitelistTests(TestCase):
     """备份中心所有路径操作必须限制在白名单目录内。"""
 
-    def test_path_inside_base_dir_is_allowed(self):
-        services.ensure_path_allowed(Path(settings.BASE_DIR))
+    def test_path_inside_base_dir_is_rejected(self):
+        """审查 P0-2：项目根不再是备份白名单，项目内目录一律拒绝。"""
+        with self.assertRaises(ValueError):
+            services.ensure_path_allowed(Path(settings.BASE_DIR))
+
+    def test_whitelist_root_itself_is_allowed(self):
+        """白名单根目录本身允许（备份目录要被列举/扫描）。"""
+        for root in settings.BACKUP_ALLOWED_ROOTS:
+            services.ensure_path_allowed(Path(root))
 
     def test_path_outside_whitelist_is_rejected(self):
         with tempfile.TemporaryDirectory() as outside:
@@ -280,7 +287,9 @@ class BackupRestoreRoundTripTests(TransactionTestCase):
 
         key_file = self.dest / "backup.key"
         patched_db = {**settings.DATABASES["default"], "NAME": str(live)}
+        # 审查 P0-2 之后项目根不再属于备份白名单，测试目录需显式放行
         with mock.patch.dict(settings.DATABASES, {"default": patched_db}), \
+                self.settings(BACKUP_ALLOWED_ROOTS=[str(self.dest)]), \
                 mock.patch.object(services, "BACKUP_KEY_FILE", key_file):
             task_id = services.start_backup(dest_dir=str(self.dest), operator="test")
             snap = services.wait_task(task_id, timeout=180)

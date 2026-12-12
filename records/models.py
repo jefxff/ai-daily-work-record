@@ -4,6 +4,7 @@ from datetime import datetime, time, timedelta
 
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 from .daily_status import STATUS_CHOICES as DAILY_STATUS_CHOICES
@@ -64,6 +65,16 @@ class CustomerCredit(models.Model):
         verbose_name = '客户账期'
         verbose_name_plural = '客户账期'
         ordering = ['-id']
+        constraints = [
+            # 单号唯一（审查 P0-8）：取号走 max+1 非原子，DB 无约束时并发可取到
+            # 同一号并各自落库，下游对账无从发现。历史单 credit_no 为 NULL，
+            # 条件约束让多条 NULL 共存（SQLite/PostgreSQL 的部分唯一索引语义）。
+            models.UniqueConstraint(
+                fields=['credit_no'],
+                name='uniq_customer_credit_no',
+                condition=Q(credit_no__isnull=False) & ~Q(credit_no=''),
+            ),
+        ]
 
     def delete(self, *args, **kwargs):
         """删除账期单时一并清理前期资料的物理文件（方案实现细节约束 7）。

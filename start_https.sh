@@ -20,6 +20,12 @@ fi
 echo -e "${YELLOW}收集静态文件...${NC}"
 python3 manage.py collectstatic --noinput --clear
 
+# 迁移与缓存表（审查 P0-17）：HTTPS 启动路径此前两者都缺，全新环境首启即
+# 因 django_cache_table 不存在导致登录 500。两条命令均幂等。
+echo -e "${YELLOW}检查数据库与缓存表...${NC}"
+python3 manage.py migrate --run-syncdb
+python3 manage.py createcachetable
+
 export DJANGO_DEBUG=0
 export DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1"
 export HTTPS_PORT="${HTTPS_PORT:-8443}"

@@ -78,11 +78,27 @@ def ensure_path_allowed(p):
 
     防止 download/delete/restore/scan/backup 目标目录被指定为服务器任意路径。
     不在白名单内时抛 ValueError（视图层统一转 400）。
+
+    审查 P0-2：白名单曾把项目根 ``BASE_DIR`` 也放进来，于是持
+    ``system.read/delete/restore`` 的人可以枚举项目目录、删项目内任意 zip、
+    用项目内的 zip 覆盖线上库——破坏面远超"备份目录"。现在默认白名单只留
+    备份目录（见 settings.BACKUP_ALLOWED_ROOTS）。
+
+    注意：**白名单根目录本身是允许的**。备份目录天然要被扫描/列举，
+    ``scan_backups`` 的默认目标就是它；这里只约束"路径必须落在某个白名单
+    根之内或等于该根"。
     """
     rp = Path(p).resolve()
-    for root in getattr(settings, "BACKUP_ALLOWED_ROOTS", [str(Path(settings.BASE_DIR))]):
+    roots = getattr(settings, "BACKUP_ALLOWED_ROOTS", None) or [str(Path.home() / "WorkRecordBackups")]
+    for root in roots:
         try:
-            rp.relative_to(Path(root).resolve())
+            rr = Path(root).resolve()
+        except OSError:
+            continue
+        if rp == rr:  # 备份根自身（列举/扫描场景）
+            return
+        try:
+            rp.relative_to(rr)
             return
         except ValueError:
             continue
@@ -938,7 +954,8 @@ def _run_backup(task_id, dest: Path, operator):
         _update(task_id, status="failed", stage="备份失败", error=str(e),
                 message=f"备份失败：{e}")
     finally:
-        set_maintenance_mode(False)
+        # 备份本身不置维护位，因此这里也不得清除维护位（审查 P0-1）：
+        # 改造前这行会无条件 delete，把「恢复进行中」的标志一起抹掉。
         _release_slot()
         _cleanup_tmp(tmp_dir)
 
@@ -1143,17 +1160,48 @@ def _inspect_backup(zip_path: Path):
 MAINTENANCE_CACHE_KEY = "sysbackup_maintenance_mode"
 
 
-def set_maintenance_mode(on: bool) -> None:
-    """恢复期间置维护标志：中间件据此拒绝非超管的写请求（审查 S2/B2）。
+def enter_maintenance(owner: str) -> None:
+    """进入维护模式，并把「谁置的位」一并记进缓存值（审查 P0-1）。
 
-    用 DatabaseCache（settings 已配置）而非进程内字典：恢复在线程里跑、
-    runserver 多线程共享，且将来若换进程也能读到同一状态。
+    为什么要记 owner：维护标志是全进程共享的一个开关，而恢复与备份各自在
+    ``finally`` 里收尾。改造前备份线程的 ``finally`` 会无条件清除标志，于是
+    「恢复置位 → 备份先结束 → 标志被清」这种交错下，恢复期间的写保护会提前
+    消失；反过来恢复结束时又忘了清除，全站非超管写请求被 503 挡住最长 2 小时。
+    记下 owner 后，收尾只能清掉自己置的那一次，两个方向都堵住。
+    """
+    from django.core.cache import cache
+
+    payload = {"owner": owner, "until": time.time() + 2 * 3600}
+    try:
+        cache.set(MAINTENANCE_CACHE_KEY, payload, timeout=2 * 3600)
+    except Exception:  # 缓存不可用不能阻断恢复/备份主流程
+        logger.warning("维护模式标志写入失败（已忽略）", exc_info=True)
+
+
+def leave_maintenance(owner: str) -> None:
+    """退出维护模式：仅当当前标志确由 ``owner`` 置位时才清除。
+
+    值不是本 owner 的（例如另一路恢复正在跑）就保持不动，避免互相踩。
     """
     from django.core.cache import cache
 
     try:
+        current = cache.get(MAINTENANCE_CACHE_KEY)
+        if isinstance(current, dict) and current.get("owner") not in (None, owner):
+            return
+        cache.delete(MAINTENANCE_CACHE_KEY)
+    except Exception:
+        logger.warning("维护模式标志清除失败（已忽略）", exc_info=True)
+
+
+def set_maintenance_mode(on: bool) -> None:
+    """兼容旧调用方的开关式入口（不带 owner，仅用于显式排查/测试）。"""
+    from django.core.cache import cache
+
+    try:
         if on:
-            cache.set(MAINTENANCE_CACHE_KEY, True, timeout=2 * 3600)
+            cache.set(MAINTENANCE_CACHE_KEY, {"owner": None, "until": time.time() + 2 * 3600},
+                      timeout=2 * 3600)
         else:
             cache.delete(MAINTENANCE_CACHE_KEY)
     except Exception:  # 缓存不可用不能阻断恢复/备份主流程
@@ -1164,7 +1212,12 @@ def in_maintenance_mode() -> bool:
     from django.core.cache import cache
 
     try:
-        return bool(cache.get(MAINTENANCE_CACHE_KEY))
+        value = cache.get(MAINTENANCE_CACHE_KEY)
+        if isinstance(value, dict):
+            # 过期兜底：缓存后端若未按 timeout 淘汰（如自定义后端），自行判一次
+            until = value.get("until")
+            return not until or until > time.time()
+        return bool(value)
     except Exception:
         return False
 
@@ -1187,8 +1240,9 @@ def _restore_db_from(src_db: Path) -> None:
 def _run_restore(task_id, zip_path: Path, operator):
     tmp_dir = Path(settings.BASE_DIR) / "backups" / f".tmp_{task_id[:8]}"
     # 维护模式：整个恢复期间拒绝非超管写入，避免「库已换成备份、附件还没恢复」
-    # 的半状态下继续产生新数据（审查 S2/B2）。finally 里一定会解除。
-    set_maintenance_mode(True)
+    # 的半状态下继续产生新数据（审查 S2/B2）。finally 里一定会解除（审查 P0-1）。
+    # 传 task_id 作 owner：备份任务并发收尾时不会误清本次恢复置的位。
+    enter_maintenance(task_id)
     try:
         tmp_dir.mkdir(parents=True, exist_ok=True)
         package_zip = zip_path
@@ -1298,6 +1352,9 @@ def _run_restore(task_id, zip_path: Path, operator):
         _update(task_id, status="failed", stage="恢复失败", error=str(e),
                 message=f"恢复失败：{e}")
     finally:
+        # 退出维护模式必须在 finally 里（审查 P0-1）：改造前这里漏了这一步，
+        # 一次恢复结束后最长 2 小时内全站非超管写请求被 503 拦住。
+        leave_maintenance(task_id)
         _release_slot()
         _cleanup_tmp(tmp_dir)
 

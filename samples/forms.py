@@ -181,7 +181,19 @@ class AuditRecordForm(BootstrapModelForm):
     def clean_file(self):
         from .validators import validate_upload
         f = self.cleaned_data.get("file")
+        # 编辑已有记录且未选新文件：保留原文件，不做校验（校验器对空值直接报错）
+        if not f:
+            return f
         return validate_upload(f, field_label="审核记录文件")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # 模型层已放开 blank=True（否则旧记录改不了）；新建时文件仍必须提供，
+        # 编辑时留空表示沿用原文件。
+        if self.instance and self.instance.pk:
+            self.fields["file"].required = False
+        else:
+            self.fields["file"].required = True
 
 
 class TerminateForm(forms.Form):

@@ -296,7 +296,11 @@ class AuditRecord(TimeStampedModel):
     audit_remark = models.TextField("审厂备注", blank=True)
     auditor = models.CharField("操作人", max_length=50, blank=True)
     operated_at = models.DateTimeField("操作时间", default=timezone.now)
-    file = models.FileField("审核记录文件", upload_to=audit_file_path, max_length=500)
+    # blank=True 只影响表单校验、不改表结构：编辑已有审厂记录时不必重传文件
+    # （必填曾导致「文件为空的旧记录永远存不回去」）。新建路径的必填由
+    # AuditRecordForm.__init__ 按 instance.pk 动态置位，数据库层仍允许为空。
+    file = models.FileField("审核记录文件", upload_to=audit_file_path, max_length=500,
+                            blank=True)
 
     class Meta:
         verbose_name = "审厂记录"

@@ -15,6 +15,7 @@ import time
 from datetime import timedelta
 
 from django.conf import settings
+from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
@@ -866,22 +867,41 @@ def _finish(run, answer, all_refs, steps, total_tokens, started, config,
     provider_name = config.provider if config else ''
     model_name = config.model if config else ''
 
-    CopilotMessage.objects.create(
-        conversation=run.conversation, role=CopilotMessage.Role.ASSISTANT,
-        content=answer, tool_calls=steps, refs=all_refs,
-        provider=provider_name, model=model_name,
-        prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
-        latency_ms=latency_ms, error_code=error_code,
-    )
-    CopilotRun.objects.filter(pk=run.pk).update(
-        status=CopilotRun.Status.SUCCEEDED, answer=answer, refs=all_refs,
-        steps=steps, provider=provider_name, model=model_name,
-        total_tokens=total_tokens, error_code=error_code,
-        heartbeat_at=now, finished_at=now,
-    )
-    CopilotConversation.objects.filter(pk=run.conversation_id).update(
-        last_active_at=now, token_total=F('token_total') + total_tokens,
-    )
+    # 收尾三张表必须原子（审查 P0-11）：消息、run 状态、会话 token 累计，
+    # 任一步失败就整体回滚，否则会留下「有消息但运行未终结」或
+    # 「运行已终结但 token 统计丢失」的不一致状态（界面按 token_total 展示配额）。
+    with transaction.atomic():
+        # 状态 CAS（审查 P0-10）：只有仍处于 RUNNING 的 run 才能转 SUCCEEDED。
+        # 取消接口会在同一行上写 CANCELLED，若无条件 update，取消先到、收尾后到
+        # 就会把用户看到的「已取消」翻回「成功」并回填答案。这里先抢占状态，
+        # 抢不到就整体放弃（消息也不写），保证「先到者生效、后到者静默丢弃」。
+        updated = CopilotRun.objects.filter(
+            pk=run.pk, status=CopilotRun.Status.RUNNING,
+        ).update(
+            status=CopilotRun.Status.SUCCEEDED, answer=answer, refs=all_refs,
+            steps=steps, provider=provider_name, model=model_name,
+            total_tokens=total_tokens, error_code=error_code,
+            heartbeat_at=now, finished_at=now,
+        )
+        if not updated:
+            logger.info('copilot run %s 已被取消或已终结，丢弃本次收尾写入', run.pk)
+            transaction.set_rollback(True)
+        else:
+            CopilotMessage.objects.create(
+                conversation=run.conversation, role=CopilotMessage.Role.ASSISTANT,
+                content=answer, tool_calls=steps, refs=all_refs,
+                provider=provider_name, model=model_name,
+                prompt_tokens=prompt_tokens, completion_tokens=completion_tokens,
+                latency_ms=latency_ms, error_code=error_code,
+            )
+            CopilotConversation.objects.filter(pk=run.conversation_id).update(
+                last_active_at=now, token_total=F('token_total') + total_tokens,
+            )
+
+    if not updated:
+        # CAS 失败：run 已由取消/超时先收尾，不再广播 done、不再写槽位与审计
+        run.refresh_from_db()
+        return run
 
     run.status = CopilotRun.Status.SUCCEEDED
     _remember_slots(run, steps, all_refs)
@@ -894,14 +914,28 @@ def _finish(run, answer, all_refs, steps, total_tokens, started, config,
 
 def _terminate(run, status, message, error_code=''):
     now = timezone.now()
-    CopilotMessage.objects.create(
-        conversation=run.conversation, role=CopilotMessage.Role.ASSISTANT,
-        content=message, error_code=error_code or status,
-    )
-    CopilotRun.objects.filter(pk=run.pk).update(
-        status=status, answer=message, error_code=error_code,
-        finished_at=now, heartbeat_at=now,
-    )
+    # 同样用 CAS 收尾（审查 P0-10）：终态之间不允许互相覆盖，
+    # 例如执行异常兜底把已被用户取消的 run 改写成 FAILED。
+    with transaction.atomic():
+        updated = CopilotRun.objects.filter(
+            pk=run.pk, status=CopilotRun.Status.RUNNING,
+        ).update(
+            status=status, answer=message, error_code=error_code,
+            finished_at=now, heartbeat_at=now,
+        )
+        if not updated:
+            logger.info('copilot run %s 已终结，丢弃本次 %s 收尾', run.pk, status)
+            transaction.set_rollback(True)
+        else:
+            CopilotMessage.objects.create(
+                conversation=run.conversation, role=CopilotMessage.Role.ASSISTANT,
+                content=message, error_code=error_code or status,
+            )
+
+    if not updated:
+        run.refresh_from_db()
+        return run
+
     run.status = status
     streaming.publish(run.pk, 'done', {
         'run_id': str(run.pk), 'status': status, 'error_code': error_code or status})

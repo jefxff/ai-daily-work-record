@@ -105,18 +105,24 @@ def _credit_roster(request):
 
 
 def _credit_after_save(obj, created):
-    """新增时生成 KQ- 单号；credit_no 空串统一转 NULL（archive_no 先例）。"""
-    from .serials import next_serial, clean_blank
+    """新增时生成 KQ- 单号；credit_no 空串统一转 NULL（archive_no 先例）。
 
-    changed = []
+    取号走 ``assign_serial``（审查 P0-8）：DB 上已有条件唯一约束，撞号时
+    重新取号而不是抛 500。重试仍失败时不再阻断新增——单号留空并在日志里
+    留痕，业务上可后续补号（条件约束允许多条 NULL 共存）。
+    """
+    from .serials import assign_serial
+
     if created and not obj.credit_no:
-        obj.credit_no = next_serial(CustomerCredit, 'credit_no', 'KQ')
-        changed.append('credit_no')
+        try:
+            assign_serial(obj, 'credit_no', 'KQ')
+        except RuntimeError:
+            logger.exception('账期单 #%s 单号分配失败，留空待补', obj.pk)
+            obj.credit_no = None
+            obj.save(update_fields=['credit_no'])
     elif obj.credit_no == '':
         obj.credit_no = None
-        changed.append('credit_no')
-    if changed:
-        obj.save(update_fields=changed)
+        obj.save(update_fields=['credit_no'])
 
 
 customer_credit_add, customer_credit_edit = make_form_view(
@@ -1313,10 +1319,17 @@ def metal_price_detail(request, metal_name):
     return render(request, 'records/metal_price_detail.html', context)
 
 
+@require_POST
 @perm_required("metal_price", "update")
 def refresh_metal_prices(request):
-    """刷新金属价格数据"""
-    from django.http import JsonResponse
+    """刷新金属价格数据（仅 POST）。
+
+    审查 P1-45：原先只有 ``@perm_required``，GET 也能触发一次真实的外部抓取
+    并写库——浏览器预取、邮件扫描器、甚至页面里一个 <img src> 都能让有权限的
+    账号被动发起写操作。刷新是「改变服务端状态」的动作，必须是 POST。
+    错误信息同样不再回显 ``str(e)``（异常文本可能含上游 URL/证书细节），
+    详细原因只进操作日志。
+    """
     from .metal_price_service import fetch_and_save_prices
 
     try:
@@ -1338,10 +1351,10 @@ def refresh_metal_prices(request):
                 'message': '未能获取到金属价格数据'
             })
     except Exception as e:
-        log_operation(request, '金属价格', '更新', '[金属价格]下的价格刷新', f'刷新金属价格出错: {str(e)}')
+        log_operation(request, '金属价格', '更新', '[金属价格]下的价格刷新', f'刷新金属价格出错: {e}')
         return JsonResponse({
             'success': False,
-            'message': f'更新价格时出错: {str(e)}'
+            'message': '更新价格时出错，请稍后重试或查看操作日志'
         })
 
 

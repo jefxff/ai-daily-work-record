@@ -43,6 +43,14 @@ from .services.import_export import (
 LEDGERS_PER_PAGE = 3
 
 
+def _int_or_none(value):
+    """GET 参数 → int；非数字返回 None（脏参数不该把筛选链打成 500）。"""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 @perm_required("archive", "read")
 def overview(request):
     """档案总览页：顶部仪表盘 + 各台账（对应一份 Excel 台账）卡片列表。
@@ -53,7 +61,9 @@ def overview(request):
     category：按类别筛选台账内档案。
     """
     aq = request.GET.get("aq", "").strip()
-    category_id = request.GET.get("category")
+    # category 是台账侧栏的分类 pk；非数字（手改 URL / 旧书签）一律当未筛选，
+    # 否则 filter(category_id='abc') 抛 ValueError → 500
+    category_id = _int_or_none(request.GET.get("category"))
     status = request.GET.get("status")  # expiring / borrowed
 
     # P2-3：时区口径统一为 timezone.localdate()。timezone.localdate() 取的是进程操作系统的

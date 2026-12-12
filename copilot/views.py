@@ -279,13 +279,17 @@ def run_stream(request, run_id):
 @perm_required('copilot', 'read')
 def cancel(request, run_id):
     run = get_object_or_404(CopilotRun, pk=run_id, user=request.user)
-    if not run.is_terminal:
-        CopilotRun.objects.filter(pk=run.pk).update(
-            status=CopilotRun.Status.CANCELLED,
-            finished_at=timezone.now(), answer='已取消',
-            error_code='CANCELLED',
-        )
-        run.refresh_from_db()
+    # 取消也走状态 CAS（审查 P0-10）：只允许从 PENDING/RUNNING 转 CANCELLED。
+    # 已终结的 run 不再改写，避免「取消」把一条已经成功的回答覆盖成「已取消」。
+    CopilotRun.objects.filter(
+        pk=run.pk,
+        status__in=[CopilotRun.Status.PENDING, CopilotRun.Status.RUNNING],
+    ).update(
+        status=CopilotRun.Status.CANCELLED,
+        finished_at=timezone.now(), answer='已取消',
+        error_code='CANCELLED',
+    )
+    run.refresh_from_db()
     return _payload(_run_data(run))
 
 

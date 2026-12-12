@@ -28,6 +28,12 @@ python manage.py collectstatic --noinput --clear
 echo -e "${YELLOW}检查数据库...${NC}"
 python manage.py migrate --run-syncdb
 
+# 建缓存表（审查 P0-17）：CACHES['default'] 用 DatabaseCache，表不存在时
+# 登录失败计数与 DRF 限流写缓存会抛 "no such table"，登录接口直接 500。
+# 该命令幂等，每次启动执行无副作用。
+echo -e "${YELLOW}检查缓存表...${NC}"
+python manage.py createcachetable
+
 # 启动服务器
 echo -e "${GREEN}启动 Django 服务...${NC}"
 echo -e "访问地址: http://localhost:8000"

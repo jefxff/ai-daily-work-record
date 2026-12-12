@@ -15,8 +15,18 @@ md → tree → md 幂等（第二轮起逐字节稳定，tests_outline 守住�
 
 import re
 
-__all__ = ['md_to_tree', 'tree_to_md', 'count_nodes', 'depth_of', 'new_node',
-           'split_todo_due']
+__all__ = ['md_to_tree', 'parse_outline', 'OutlineParseError', 'tree_to_md',
+           'count_nodes', 'depth_of', 'new_node', 'split_todo_due']
+
+
+class OutlineParseError(RuntimeError):
+    """大纲解析失败。
+
+    与 ``md_to_tree`` 的宽松口径刻意分开：读路径（详情页渲染、导图预览）遇到
+    坏输入应当降级成空树继续显示，**写路径**（保存前把正文转成树、再拿树覆写
+    正文）绝不能把「解析炸了」当成「内容为空」——那等于一次异常就清空文档。
+    调用方在保存链路上必须用 ``parse_outline``，让异常冒出去拒绝保存。
+    """
 
 _BULLET_RE = re.compile(r'^(\s*)(?:[-*]|\d+[.)])\s+(.*)$')
 _TODO_RE = re.compile(r'^\[( |x|X)\]\s+(.*)$')
@@ -154,6 +164,25 @@ def md_to_tree(content):
         return roots
     except Exception:
         return []
+
+
+def parse_outline(content):
+    """保存链路专用的严格解析：解析失败抛 ``OutlineParseError``，绝不返回空树。
+
+    为什么不能复用 ``md_to_tree``：它的 ``except Exception: return []`` 会把
+    「解析器炸了」和「文档本来就是空的」压成同一个结果。而保存流程拿空树去
+    覆写正文（``nodes.all().delete()`` + ``content = tree_to_md([])``），于是
+    一次解析异常 + 一次保存 = 文档正文与大纲被清空，且无备份无提示（审查 P0-12）。
+
+    返回的树一定非空；合法的空文档请走独立的「清空」入口。
+    """
+    try:
+        tree = md_to_tree(content)
+    except Exception as exc:  # noqa: BLE001 - 统一转成本模块的显式异常
+        raise OutlineParseError(f'大纲解析失败：{exc}') from exc
+    if not isinstance(tree, list):
+        raise OutlineParseError('大纲解析失败：结果不是节点列表')
+    return tree
 
 
 def _render(node, level, out):

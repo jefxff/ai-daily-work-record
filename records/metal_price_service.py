@@ -1,5 +1,6 @@
 import requests
 from bs4 import BeautifulSoup
+from django.db import transaction
 from django.utils import timezone
 import re
 import logging
@@ -459,33 +460,34 @@ def fetch_and_save_prices(use_sample=False):
     获取并保存金属价格的主函数
     use_sample: 如果为True，使用示例数据；否则尝试爬取
     每天只保留最新的数据，刷新时会删除当天的旧数据并保存新数据
+
+    审查 P0-9：原实现「先删当天旧数据 → 再抓取 → 抓取失败落回示例价」，
+    于是抓取失败的那一次刷新会把当天**正确的**价格替换成示例价，且删除与
+    写入不在同一事务内，中途异常即留下「当天无价」或「半更新」。
+    现在的顺序是：先抓取（网络 IO 放事务外），抓不到就原样保留当天数据并
+    返回空列表；抓到才在一个事务里「删当天 + 写新价」，保证要么全换、要么不动。
     """
     from .models import MetalPrice
-    
+
     today = timezone.localdate()
-    
+
     logger.info(f"开始获取金属价格数据，日期: {today}")
-    
-    # 先删除当天的所有旧数据，确保每天只保留最新的一次刷新数据
-    deleted_count, _ = MetalPrice.objects.filter(crawl_date=today).delete()
-    if deleted_count > 0:
-        logger.info(f"已删除当天的 {deleted_count} 条旧价格数据")
-    
+
     if use_sample:
+        # 显式要求示例数据（页面上的「载入示例」入口），不是失败兜底
         prices_data = get_sample_metal_prices()
     else:
-        # 获取其他金属价格
+        # 先抓取，抓取失败绝不删除既有数据
         prices_data = crawl_metal_prices()
-        
-        # 如果爬取失败，使用示例数据
         if not prices_data:
-            logger.warning("金属价格爬取失败，使用备用数据")
-            prices_data = get_sample_metal_prices()
-        
+            logger.warning(
+                "金属价格爬取失败或结果为空，保留 %s 的既有价格数据（不写入示例价）", today)
+            return []
+
         # 获取黄金价格
         logger.info("开始获取黄金价格...")
         gold_prices = crawl_gold_price()
-        
+
         # 将黄金价格添加到价格数据中
         if gold_prices:
             # 检查是否已存在黄金价格，如果存在则更新
@@ -499,11 +501,20 @@ def fetch_and_save_prices(use_sample=False):
                 # 添加新的黄金价格
                 prices_data.extend(gold_prices)
                 logger.info(f"添加黄金价格: {gold_prices[0]['price']} 元/克")
-    
-    # 保存新数据到数据库
+
+    # 保存新数据到数据库：删除当天旧数据与写入新价在同一事务内
     logger.info(f"准备保存 {len(prices_data)} 种金属的价格数据")
-    saved_prices = save_metal_prices_to_db(prices_data)
-    
+    try:
+        with transaction.atomic():
+            # 每天只保留最新一次刷新的数据
+            deleted_count, _ = MetalPrice.objects.filter(crawl_date=today).delete()
+            if deleted_count > 0:
+                logger.info(f"已删除当天的 {deleted_count} 条旧价格数据")
+            saved_prices = save_metal_prices_to_db(prices_data)
+    except Exception:
+        logger.exception("金属价格落库失败，当天旧数据已回滚保留")
+        return []
+
     logger.info(f"成功保存 {len(saved_prices)} 种金属的最新价格数据")
-    
+
     return saved_prices

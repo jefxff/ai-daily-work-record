@@ -1,9 +1,11 @@
 """工具共用的行投影与查询构造。"""
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
+from django.core.exceptions import FieldDoesNotExist
+from django.db import models
 from django.db.models import Model, Q
 
 from .. import catalog, security
@@ -140,6 +142,32 @@ def _strip_choice_labels(spec, text):
     return _PUNCT_ONLY_RE.sub('', rest)
 
 
+def _date_field_kind(model, field_name):
+    """日期字段的底层类型：'date' / 'datetime' / ''（不存在或非日期）。"""
+    try:
+        field = model._meta.get_field(field_name)
+    except FieldDoesNotExist:
+        return ''
+    if isinstance(field, models.DateTimeField):   # DateField 是它的子类，先判子类
+        return 'datetime'
+    if isinstance(field, models.DateField):
+        return 'date'
+    return ''
+
+
+def _date_bounds(model, field_name, value, *, is_upper):
+    """把 YYYY-MM-DD 换成该字段可用的闭区间端点。
+
+    ``date_to`` 对 DateTimeField 直接 ``__lte='2026-09-30'`` 会被解释成当天
+    00:00，等于把最后一天整天丢掉；这里把上界推到"次日零点之前"。下界不用
+    动：``__gte='2026-09-01'`` 对两种字段都是当天零点起。
+    """
+    if not is_upper or _date_field_kind(model, field_name) != 'datetime':
+        return value
+    return datetime.combine(date.fromisoformat(str(value)) + timedelta(days=1),
+                            datetime.min.time())
+
+
 def apply_filters(qs, spec, keyword='', date_from='', date_to='', state=None,
                   keyword_field=''):
     """关键词 / 日期区间 / 业务状态三层筛选。
@@ -178,10 +206,13 @@ def apply_filters(qs, spec, keyword='', date_from='', date_to='', state=None,
                 cond |= Q(**{f'{field}__icontains': keyword})
             qs = qs.filter(cond)
     if spec.date_field:
+        model = catalog.model_of(spec)
         if date_from:
             qs = qs.filter(**{f'{spec.date_field}__gte': date_from})
         if date_to:
-            qs = qs.filter(**{f'{spec.date_field}__lte': date_to})
+            qs = qs.filter(**{f'{spec.date_field}__lte':
+                              _date_bounds(model, spec.date_field, date_to,
+                                           is_upper=True)})
     if state is not None:
         # 状态可能是 Q（行级条件），也可能是归组钩子（保险"按标的最新年度"），
         # 一律交给 StateSpec 自己决定，工具层不需要知道差异。

@@ -173,7 +173,9 @@ def _sidebar_context(user, selected_category_id=None, selected_tag=None, current
 @perm_required("knowledge", "read")
 def document_list(request):
     """文档列表（读路径改造：所有统计/标签/分类计数只算当前用户可见范围）"""
-    category_id = request.GET.get('category')
+    # 分类 id 一律过 _int_or_none：侧栏链接是分类 pk，但手工改 URL / 旧书签
+    # 可能带 category=abc，直接塞进 filter 会抛 ValueError 变成 500
+    category_id = _int_or_none(request.GET.get('category'))
     tag_filter = request.GET.get('tag')
     # 唯一入口 access.visible_docs：公开 + 本人文档；漏一处就是泄漏口
     documents = access.visible_docs(request.user).filter(status='published')
@@ -725,7 +727,16 @@ def _api_save_tree(request, document):
             'ok': False,
             'message': f'文档过大或层级过深（上限 {MAX_NODES} 个节点 / {MAX_DEPTH} 层）',
         }, status=400)
+    # 空树一律拒绝（审查 P0-12）：本接口拿树覆写正文，空树 = 删除全部节点 +
+    # content 写成空串。正常编辑器不会提交空树，提交了多半是前端渲染/解析失败，
+    # 此时必须拒绝保存而不是「静默清空」。真要清空文档请走独立的清空入口。
+    if node_count == 0:
+        return JsonResponse({
+            'ok': False,
+            'message': '解析后的大纲为空，拒绝保存（原文已保留）',
+        }, status=400)
 
+    before_snapshot = None
     try:
         with transaction.atomic():
             locked = KnowledgeDocument.objects.select_for_update().get(pk=document.pk)
@@ -734,6 +745,10 @@ def _api_save_tree(request, document):
                     'ok': False, 'error': 'conflict', 'version': locked.tree_version,
                     'message': '该文档在别处被修改，保存被拒绝',
                 }, status=409)
+
+            # 覆写前先留一份完整旧快照（含 content 全文）：留痕表是这次改动唯一
+            # 的回滚依据，因此必须在任何 delete/update 之前取（审查 P0-12）。
+            before_snapshot = snapshot(locked)
 
             existing = {n.uid: n for n in locked.nodes.all()}
             seen, to_create, to_update = set(), [], []
@@ -779,14 +794,30 @@ def _api_save_tree(request, document):
                 ], batch_size=200)
             if seen:
                 locked.nodes.exclude(uid__in=seen).delete()
-            else:
-                locked.nodes.all().delete()
 
             old_version = locked.tree_version
-            locked.tree_version += 1
+            new_content = kb_outline.tree_to_md(tree)   # 兼容层同步写回
+            # 乐观锁 CAS（审查 P0-13）：SQLite 不支持行级锁，select_for_update 是
+            # 空操作，两个并发保存都能读到同一个 base_version 并通过比对，后写者
+            # 覆盖先写者。这里把「版本号还是旧值」作为 update 条件，只有真正抢到
+            # 那一行的事务才写入；抢不到就整体回滚（节点增删也一并撤销）。
+            updated = KnowledgeDocument.objects.filter(
+                pk=locked.pk, tree_version=old_version,
+            ).update(
+                tree_version=old_version + 1,
+                editor_mode='outline',
+                content=new_content,
+                updated_at=timezone.now(),
+            )
+            if not updated:
+                transaction.set_rollback(True)
+                return JsonResponse({
+                    'ok': False, 'error': 'conflict', 'version': old_version,
+                    'message': '该文档在别处被修改，保存被拒绝',
+                }, status=409)
+            locked.tree_version = old_version + 1
             locked.editor_mode = 'outline'
-            locked.content = kb_outline.tree_to_md(tree)   # 兼容层同步写回
-            locked.save(update_fields=['tree_version', 'editor_mode', 'content', 'updated_at'])
+            locked.content = new_content
     except Exception:
         logger.exception('知识库文档 #%s 整树保存失败', document.pk)
         return JsonResponse({'ok': False, 'message': '保存失败，请稍后重试'}, status=500)
@@ -796,6 +827,7 @@ def _api_save_tree(request, document):
             request, '知识库', '大纲保存', f'知识文档#{locked.pk}',
             f'「{locked.title}」整树保存（{node_count} 个节点，'
             f'v{old_version} → v{locked.tree_version}）',
+            before=before_snapshot, after=snapshot(locked),
         )
     except Exception:
         logger.exception(
@@ -990,8 +1022,16 @@ def document_search(request):
 
 @perm_required("knowledge", "read")
 def category_list(request):
-    """分类列表"""
-    categories = KnowledgeCategory.objects.all()
+    """分类列表
+
+    审查 P1-92：模板每行要 ``category.parent.name`` 与 ``category.documents.count``，
+    原先直接 ``objects.all()`` 让这两列各自触发一次查询（N 行 → 2N+1 条）。
+    这里用 ``select_related`` 预取上级分类、用聚合注解把文档数一次算完，
+    行数不再影响查询条数。
+    """
+    categories = KnowledgeCategory.objects.select_related('parent').annotate(
+        document_total=Count('documents', distinct=True)
+    )
     context = {
         'categories': categories,
     }
