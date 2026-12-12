@@ -24,10 +24,65 @@ from django.db import transaction
 
 from .models import Permission, Role, UserProfile
 from .registry import all_permission_codes
+from .services import effective_codes
 
 
 class AccountRuleError(Exception):
     """账户/角色规则校验失败。调用方自行决定呈现方式（表单错误 / 422 / DRF）。"""
+
+
+# ============================== 授权上界（P0-3） ==============================
+
+def _codes_of_roles(roles):
+    """角色集合 → 它们覆盖的权限码集合（``roles`` 为空/None 返回空集）。
+
+    入参兼容两种形态：``Role`` 实例的可迭代对象（DRF 序列化器给的是 queryset），
+    以及主键集合（页面端 ``_parse_role_ids`` 给的是 ``set[int]``，直接喂给
+    ``rbac_roles.set()``）。统一在这里归一，避免调用方各写一份转换。
+    """
+    if not roles:
+        return set()
+    role_objs = []
+    pks = []
+    for item in roles:
+        if isinstance(item, Role):
+            role_objs.append(item)
+        else:
+            pks.append(item)
+    if pks:
+        # 只有主键时一次性取回角色（含权限预取），避免逐条查询
+        role_objs.extend(Role.objects.filter(pk__in=pks).prefetch_related("permissions"))
+    codes = set()
+    for role in role_objs:
+        codes.update(role.permissions.values_list("code", flat=True))
+    return codes
+
+
+def check_grant_within_actor(actor, codes) -> None:
+    """授权不得超出操作者自身持有的权限 —— 防「权限自提升」。
+
+    为什么需要这一层：``save_role_permissions`` 原先只校验权限码**是否存在**
+    （``chosen - valid``），不校验操作者**是否持有**。结果是任何拿到
+    ``system.create`` / ``system.update`` 的非超管，都能新建一个挂满全部权限码
+    的角色、再把自己挂上去，一步越权到超管等价权限（DRF 与页面两条入口都有）。
+
+    语义：
+    - ``actor`` 为超管 → 不设上界（超管本就持有全集）；
+    - ``actor`` 为 ``None`` → 视为系统上下文（``sync_rbac`` / 管理命令），不设上界。
+      这类入口没有登录用户，也没有被越权的对象，拦截只会让初始化跑不动；
+    - 其余情况 → 提交的每个权限码都必须是 ``actor`` 当前生效的码。
+
+    上界取 ``effective_codes(actor)``（按角色实时计算，带请求级缓存），
+    因此「先给自己扩权、再用扩出来的权去授权」在同一次请求里也拦得住：
+    扩权那一步本身就会因为超出上界而失败。
+    """
+    if actor is None or getattr(actor, "is_superuser", False):
+        return
+    owned = set(effective_codes(actor))
+    extra = {c for c in (codes or []) if c} - owned
+    if extra:
+        raise AccountRuleError(
+            "不能授予自己未持有的权限：" + "、".join(sorted(extra)))
 
 
 # ============================== 用户：边界与属性 ==============================
@@ -68,13 +123,17 @@ def validate_new_password(password, user=None) -> None:
 # ============================== 用户：写操作 ==============================
 
 def create_user_account(*, username, password, email="", is_active=True,
-                        profile_data=None, roles=None) -> User:
+                        profile_data=None, roles=None, actor=None) -> User:
     """创建用户 + 档案 + 角色挂载。
 
     初始密码必填（页面与 API 同一约定）；档案三字段缺省记空串，保证后续
     ``user.profile`` 一定有对象（避免模板/序列化器取空报错）。
+
+    ``actor``：操作者。给了就校验「挂载的角色不得超出操作者权限上界」，
+    不给视为系统上下文（P0-3）。
     """
     profile_data = profile_data or {}
+    check_grant_within_actor(actor, _codes_of_roles(roles))
     user = User.objects.create_user(
         username=username,
         password=password,
@@ -102,6 +161,10 @@ def update_user_account(actor, target, *, fields=None, profile_data=None,
     fields = dict(fields or {})
     if "is_staff" in fields and not can_grant_staff(actor):
         fields.pop("is_staff")
+    # 挂载角色同样受权限上界约束（P0-3）：否则非超管可以给任意用户（含自己）
+    # 挂上「全权限角色」，绕过 system.create/update 的角色权限校验。
+    if roles is not None:
+        check_grant_within_actor(actor, _codes_of_roles(roles))
     for attr, value in fields.items():
         setattr(target, attr, value)
     target.save()
@@ -146,10 +209,11 @@ def check_role_code_available(code, exclude_pk=None) -> None:
         raise AccountRuleError("角色编码已存在。")
 
 
-def save_role_permissions(role, raw_codes) -> int:
+def save_role_permissions(role, raw_codes, *, actor=None) -> int:
     """校验并整体替换角色权限，返回生效的权限码数量。
 
     非法权限码在**任何写入之前**抛出，避免「权限删了一半才发现有非法码」。
+    ``actor`` 非空时再校验「不得授予自己未持有的权限」（P0-3），同样在写入前抛出。
     """
     valid = set(all_permission_codes())
     chosen = {c for c in (raw_codes or []) if c}
@@ -157,13 +221,14 @@ def save_role_permissions(role, raw_codes) -> int:
     if illegal:
         raise AccountRuleError(
             f"检测到非法权限码，已拒绝保存：{', '.join(sorted(illegal))}")
+    check_grant_within_actor(actor, chosen)
     with transaction.atomic():
         role.permissions.set(Permission.objects.filter(code__in=chosen))
     return len(chosen)
 
 
 def create_role(*, code, name, description="", is_active=False,
-                permission_codes=None) -> Role:
+                permission_codes=None, actor=None) -> Role:
     """创建自定义角色（内置角色只能由 ``sync_rbac`` 维护，任何入口都不允许新建）。"""
     check_role_code_available(code)
     with transaction.atomic():
@@ -175,12 +240,12 @@ def create_role(*, code, name, description="", is_active=False,
             is_builtin=False,
         )
         if permission_codes is not None:
-            save_role_permissions(role, permission_codes)
+            save_role_permissions(role, permission_codes, actor=actor)
     return role
 
 
 def update_role(role, *, name=None, description=None, is_active=None,
-                permission_codes=None) -> Role:
+                permission_codes=None, actor=None) -> Role:
     """更新角色。
 
     两条与页面端一致的不变式：
@@ -189,7 +254,7 @@ def update_role(role, *, name=None, description=None, is_active=None,
     """
     with transaction.atomic():
         if permission_codes is not None:
-            save_role_permissions(role, permission_codes)
+            save_role_permissions(role, permission_codes, actor=actor)
         if not role.is_builtin:
             if name is not None:
                 role.name = name

@@ -8,6 +8,20 @@
    <script src>，CSP 侧只依赖 'self'。
    依赖：window.getCsrfToken（static/js/csrf.js）、body[data-url-notifications]。
    ========================================================================== */
+/* 链接协议白名单（审查 FE-01）。
+   公告等由管理员填写、随后被写进 href / location.href 的地址，赋值前统一过这里：
+   服务端 notifications.services.safe_link 已做一次收口，前端这层防的是历史存量
+   数据（改造前入库的 javascript: 链接）与将来新增的其它写入路径。
+   只放行站内相对路径与 http(s)，其余返回空串，调用方按「没有链接」处理。 */
+window.safeLinkUrl = function (url) {
+    var value = (url == null ? '' : String(url)).trim();
+    if (!value) return '';
+    var lowered = value.toLowerCase();
+    if (lowered.indexOf('http://') === 0 || lowered.indexOf('https://') === 0) return value;
+    if (value.charAt(0) === '/' && value.charAt(1) !== '/') return value;
+    return '';
+};
+
 document.addEventListener('DOMContentLoaded', function() {
     // 顶栏的全站搜索与内容区首页内搜索职责不同，二者可以共存：
     // 页面操作区已下沉到 .page-actions（2026-10 阶段一），顶栏不再承载页面按钮，
@@ -410,7 +424,7 @@ document.addEventListener('DOMContentLoaded', function() {
             listBox.querySelectorAll('.nav-notify-item').forEach(function (el) {
                 el.addEventListener('click', function () {
                     var id = el.getAttribute('data-id');
-                    var link = el.getAttribute('data-link');
+                    var link = window.safeLinkUrl(el.getAttribute('data-link'));
                     fetch('/notifications/read/' + id + '/', {
                         method: 'POST',
                         headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },

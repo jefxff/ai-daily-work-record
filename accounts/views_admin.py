@@ -144,6 +144,8 @@ def user_create_view(request):
                     "position": data.get("position", ""),
                 },
                 roles=_parse_role_ids(request),
+                # 授权上界（P0-3）：非超管只能挂载自己权限范围内的角色
+                actor=request.user,
             )
             log_operation(
                 request, AUDIT_MODULE, '新增', f'用户#{user.id}（{user.username}）',
@@ -358,7 +360,7 @@ def role_list_view(request):
     return render(request, "accounts/role_list.html", {"roles": roles})
 
 
-def _save_role_permissions(role, raw_codes):
+def _save_role_permissions(role, raw_codes, actor=None):
     """校验并整体替换角色权限；非法 code 返回错误信息字符串，成功返回 None。
 
     规则本体在 ``accounts.user_admin.save_role_permissions``（与 DRF 端共用），
@@ -366,7 +368,7 @@ def _save_role_permissions(role, raw_codes):
     保留此薄封装是为了兼容页面侧既有调用点与潜在的外部引用。
     """
     try:
-        ua.save_role_permissions(role, raw_codes)
+        ua.save_role_permissions(role, raw_codes, actor=actor)
     except ua.AccountRuleError as exc:
         return str(exc)
     return None
@@ -392,6 +394,7 @@ def role_create_view(request):
                     description=form.cleaned_data.get("description", ""),
                     is_active=form.cleaned_data.get("is_active", False),
                     permission_codes=request.POST.getlist("perms"),
+                    actor=request.user,
                 )
             except ua.AccountRuleError as err:
                 illegal_err = str(err)
@@ -443,6 +446,7 @@ def role_edit_view(request, role_id):
                     description=form.cleaned_data.get("description", ""),
                     is_active=form.cleaned_data.get("is_active", False),
                     permission_codes=request.POST.getlist("perms"),
+                    actor=request.user,
                 )
             except ua.AccountRuleError as err:
                 illegal_err = str(err)

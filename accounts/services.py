@@ -30,6 +30,15 @@ def _codes(user):
     return codes
 
 
+def effective_codes(user):
+    """用户有效权限码集合（超管为全集）。
+
+    ``_codes`` 的公开包装：供「授权不得超出自身持有范围」这类判定复用，
+    避免调用方各自去碰私有实现或重复写一遍角色预取。
+    """
+    return _codes(user)
+
+
 def has_perm(user, module, action):
     """判定用户是否拥有某模块某动作权限。
 

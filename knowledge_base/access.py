@@ -169,10 +169,17 @@ def can_manage_visibility(doc, user):
 
 
 def can_delete(doc, user):
+    """删除权：owner 专属；孤儿文档与 ``can_view`` 同源（P0-5）。
+
+    原先 ``owner_id is None`` 直接放行，只要拿到模块级 delete 就能删掉**别人离职
+    留下的私有文档** —— 与 ``can_view`` 对孤儿文档的口径正好相反（那边只给管理员
+    看）。删除是不可逆操作，判定必须比查看更严，因此这里复用同一条口径：
+    孤儿文档只允许「能读他人私有文档」的角色处置。
+    """
     if doc is None or not _authed(user) or not _has_module_perm(user, 'delete'):
         return False
     if doc.owner_id is None:
-        return True
+        return can_read_private_of_others(user)
     return doc.owner_id == getattr(user, 'pk', None)
 
 

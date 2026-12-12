@@ -301,6 +301,16 @@ ruff / bandit / pip-audit → `coverage run manage.py test`。所有 Action 固�
   `pip-compile --generate-hashes` 生成后使用 `pip install --require-hashes -r requirements.lock`。
 - **备份加密**：备份包默认以 Fernet 加密为 `.zip.enc`，密钥来自 `BACKUP_KEY` 环境变量或 `.backup_key` 文件；
   旧 `.zip` 明文包仍可读取。默认备份目录为 `%USERPROFILE%\WorkRecordBackups`，可用 `BACKUP_DIR` 覆盖。
+- **AI 出网白名单**：AI 接入的 `base_url` 由管理员填写，服务器会向其发起 POST（携带 API Key）。
+  未配置 `AI_ALLOWED_HOSTS` 时保持既有口径（放行内网/回环，项目默认 provider 就是本地 Ollama
+  `http://127.0.0.1:11434`）；**对外暴露或不允许出内网的部署应配置该变量**把出网目标钉死：
+
+  ```bash
+  AI_ALLOWED_HOSTS=api.minimax.chat,127.0.0.1
+  ```
+
+  配置后只有名单内主机可保存为 `base_url`，私网/回环也需逐项放行；云元数据等保留主机
+  无论是否在名单内一律拒绝。上游 4xx/5xx 的错误信息不再回显响应体（防密钥二次外泄）。
 
 
 **档案管理验收后开放普通角色权限**

@@ -12,7 +12,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from .forms import LoginForm, RegisterForm
-from .models import LoginLog, UserProfile
+from .models import LoginLog, UserProfile, derive_password_fingerprint
 
 # 登录页品牌栏展示用：与 CHANGELOG.md 最新版本号同步维护
 SYS_VERSION = "v2.3.2"
@@ -35,8 +35,16 @@ def _log(request, *, user, username, success, reason="", login_type=LoginLog.Log
 
 
 def _safe_next(next_url):
-    """仅允许同源相对路径，防开放重定向。"""
+    """仅允许同源相对路径，防开放重定向。
+
+    审查 Q-05：原先只拒 ``scheme``/``netloc`` 与 ``//`` 开头。但浏览器会把
+    反斜杠当路径分隔符归一化，``/\\evil.com`` 能通过校验、跳到浏览器侧变成
+    ``//evil.com`` 的协议相对地址，从而跳去外站。这里显式拒绝反斜杠与控制字符。
+    """
     if not next_url:
+        return "/"
+    # 反斜杠会被浏览器归一化成 "/"；控制字符（\r\n\t 等）可用于拆分 Location 头
+    if "\\" in next_url or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in next_url):
         return "/"
     parsed = urlparse(next_url)
     if parsed.scheme or parsed.netloc:
@@ -74,7 +82,8 @@ def login_view(request):
                     if request.POST.get("remember") != "on":
                         request.session.set_expiry(0)
                     # 会话指纹：用于改密/管理员重置后令其它会话失效；记录登录元信息
-                    request.session["_pwd"] = user.password
+                    # 存派生指纹而非 user.password 原文（见 models.derive_password_fingerprint）
+                    request.session["_pwd"] = derive_password_fingerprint(user.password)
                     from django.utils.timezone import now
                     request.session["login_ts"] = now().isoformat()
                     request.session["login_ip"] = ip

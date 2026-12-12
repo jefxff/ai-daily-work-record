@@ -28,6 +28,31 @@ def _hash_token_key(raw_key: str) -> str:
     return hashlib.sha256(raw_key.encode("utf-8") + secret).hexdigest()
 
 
+def derive_password_fingerprint(raw_password_hash: str) -> str:
+    """由 ``user.password`` 派生「密码指纹」（会话与 Token 共用的变更标记）。
+
+    为什么不直接存 ``user.password``：那是 Django 的哈希串，本身不可逆，但仍是
+    **可直接离线爆破**的凭据等价物；系统每天导出包含全库表的备份包，包里存一份
+    就等于把全部账号的哈希多泄露一次。这里再用 SECRET_KEY 做一次不可逆派生，
+    拿到指纹既不能反推密码，也不能拿去撞库。
+    """
+    material = settings.SECRET_KEY + "|" + (raw_password_hash or "")
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def password_fingerprint_matches(stored: str, current_hash: str) -> bool:
+    """指纹是否仍与当前密码一致（双轨兼容历史值）。
+
+    历史会话/Token 里存的是原始 ``user.password``，改造后写入的是派生值；
+    两者都要能正确判定，否则升级瞬间所有在线会话与长期 Token 会被集体误杀。
+    """
+    if not stored:
+        return True
+    if stored == (current_hash or ""):
+        return True     # 历史值：原始哈希，直接相等即未改密
+    return stored == derive_password_fingerprint(current_hash)
+
+
 class Permission(models.Model):
     """细粒度操作权限：模块 × CRUD 动作，一行一个权限码。"""
 
@@ -211,8 +236,7 @@ class ApiToken(models.Model):
         指纹在签发时写入；与当前密码哈希不一致，说明密码已变，该 Token 应随旧密码
         一并失效。空指纹视为未绑定（兼容历史数据），不据此判失效。
         """
-        fp = self.password_fingerprint
-        return bool(fp) and fp != self.user.password
+        return not password_fingerprint_matches(self.password_fingerprint, self.user.password)
 
     @property
     def is_valid(self):
@@ -252,8 +276,8 @@ class ApiToken(models.Model):
             key_hash=_hash_token_key(raw_key),
             expires_at=timezone.now() + timedelta(days=ttl_days),
             created_ip=ip,
-            # 记录签发时的密码指纹：改密/重置后据此令本 Token 失效
-            password_fingerprint=user.password or "",
+            # 记录签发时的密码指纹（派生值，非原始哈希）：改密/重置后据此令本 Token 失效
+            password_fingerprint=derive_password_fingerprint(user.password or ""),
         )
         # 明文只在本次响应里使用；绝不能 save()（save 会把内存属性写进 key_hash 之外的字段，
         # 而 raw_key 本身不是模型字段，不会被持久化，但也不要给它这个机会）

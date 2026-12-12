@@ -48,7 +48,7 @@ var D_notifications_notification_list = (function () {
             setText(statusChip, el.getAttribute('data-status'));
             metaEl.appendChild(statusChip);
             addChip(el.getAttribute('data-created'));
-            var link = el.getAttribute('data-link');
+            var link = window.safeLinkUrl ? window.safeLinkUrl(el.getAttribute('data-link')) : '';
             if (link) { goBtn.setAttribute('href', link); goBtn.hidden = false; }
             else { goBtn.hidden = true; }
             backdrop.classList.add('show');

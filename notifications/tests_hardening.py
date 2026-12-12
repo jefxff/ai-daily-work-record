@@ -150,3 +150,123 @@ class InProcessSchedulerTests(TestCase):
         nxt = scheduler.next_run_at(task)
         self.assertIsNotNone(nxt)
         self.assertGreater(nxt, timezone.now())
+
+
+class AnnounceLinkProtocolTests(TestCase):
+    """审查 FE-01：系统公告 link 的协议白名单。
+
+    公告链接会被前端直接写进 ``location.href`` 与 ``<a href>``，管理员填
+    ``javascript:`` 就等于对全体用户注入脚本，因此入库前必须收口。
+    """
+
+    def test_javascript_scheme_is_rejected(self):
+        from .services import safe_link
+
+        self.assertEqual(safe_link('javascript:alert(1)'), '')
+        self.assertEqual(safe_link('JavaScript:alert(1)'), '')
+        self.assertEqual(safe_link('  javascript:alert(1)  '), '')
+
+    def test_data_and_vbscript_schemes_are_rejected(self):
+        from .services import safe_link
+
+        self.assertEqual(safe_link('data:text/html,<script>alert(1)</script>'), '')
+        self.assertEqual(safe_link('vbscript:msgbox(1)'), '')
+
+    def test_relative_path_is_allowed(self):
+        from .services import safe_link
+
+        self.assertEqual(safe_link('/daily_record/'), '/daily_record/')
+        self.assertEqual(safe_link('/records/customer_credit/3/'), '/records/customer_credit/3/')
+
+    def test_protocol_relative_url_is_rejected(self):
+        from .services import safe_link
+
+        # //evil.example.com 会被浏览器当成跨站绝对地址
+        self.assertEqual(safe_link('//evil.example.com/x'), '')
+
+    def test_http_and_https_are_allowed(self):
+        from .services import safe_link
+
+        self.assertEqual(safe_link('https://example.com/a'), 'https://example.com/a')
+        self.assertEqual(safe_link('HTTP://example.com/a'), 'HTTP://example.com/a')
+
+    def test_empty_stays_empty(self):
+        from .services import safe_link
+
+        self.assertEqual(safe_link(''), '')
+        self.assertEqual(safe_link(None), '')
+
+    def test_announce_sanitizes_link_before_persisting(self):
+        from django.contrib.auth import get_user_model
+
+        from . import services
+        from .models import Notification, NotificationTemplate
+
+        NotificationTemplate.objects.update_or_create(
+            code='system_announcement',
+            defaults={
+                'name': '系统公告',
+                'title_template': '{{ title }}',
+                'content_template': '{{ content }}',
+                'category': 'announcement',
+            },
+        )
+        admin = get_user_model().objects.create_user(
+            username='ann_admin', password='x', is_staff=True,
+        )
+        target = get_user_model().objects.create_user(
+            username='ann_target', password='x',
+        )
+        services.announce(
+            '标题', '正文', created_by=admin,
+            link='javascript:alert(1)', recipients=[target],
+        )
+        row = Notification.objects.filter(recipient=target).first()
+        self.assertIsNotNone(row)
+        # 落库的 link 已被清空，前端拿到空值就不会赋值给 href/location
+        self.assertEqual(row.link, '')
+
+
+class AnnounceParamValidationTests(TestCase):
+    """审查 P1-58：公告 priority / expires_days 入口校验。
+
+    priority 原样落库不比对 choices；expires_days 可为负 → expires_at 算成
+    过去时间 → 入队即被判 expired，收件人永远收不到。两者都是「不报错但
+    结果全错」的静默失败。
+    """
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.admin = get_user_model().objects.create_user(
+            username='ann_param_admin', password='x', is_staff=True, is_superuser=True,
+        )
+        self.client.force_login(self.admin)
+
+    def test_negative_expires_days_is_rejected(self):
+        response = self.client.post('/notifications/announce/', {
+            'title': '标题', 'content': '正文', 'expires_days': '-5',
+        })
+        self.assertEqual(response.status_code, 422)
+        self.assertIn('expires_days', response.context['errors'])
+
+    def test_oversized_expires_days_is_rejected(self):
+        response = self.client.post('/notifications/announce/', {
+            'title': '标题', 'content': '正文', 'expires_days': '400',
+        })
+        self.assertEqual(response.status_code, 422)
+        self.assertIn('expires_days', response.context['errors'])
+
+    def test_invalid_priority_is_rejected(self):
+        response = self.client.post('/notifications/announce/', {
+            'title': '标题', 'content': '正文', 'priority': 'urgent',
+        })
+        self.assertEqual(response.status_code, 422)
+        self.assertIn('priority', response.context['errors'])
+
+    def test_javascript_link_is_rejected_at_form(self):
+        response = self.client.post('/notifications/announce/', {
+            'title': '标题', 'content': '正文', 'link': 'javascript:alert(1)',
+        })
+        self.assertEqual(response.status_code, 422)
+        self.assertIn('link', response.context['errors'])

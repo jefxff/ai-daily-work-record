@@ -16,6 +16,8 @@ from django.urls import resolve
 
 from work_record.error_handler import error_payload
 
+from .models import password_fingerprint_matches
+
 
 def _in_maintenance() -> bool:
     """数据恢复期的维护标志（sysbackup 置位；缓存不可用时按「非维护」处理）。"""
@@ -96,7 +98,7 @@ class LoginRequiredMiddleware:
         if getattr(user, "is_authenticated", False):
             # 密码变更/管理员重置后，其它会话的密码指纹失效 → 强制登出
             stored_pwd = request.session.get("_pwd")
-            if stored_pwd and stored_pwd != user.password:
+            if stored_pwd and not password_fingerprint_matches(stored_pwd, user.password):
                 auth_logout(request)
                 if request.path.startswith("/api/"):
                     return JsonResponse(error_payload("登录状态已失效，请重新登录。", 401), status=401)

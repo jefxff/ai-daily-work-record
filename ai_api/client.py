@@ -95,7 +95,10 @@ def chat(messages, config):
         raise AICallError(f"请求失败：{exc}") from exc
 
     if resp.status_code >= 400:
-        raise AICallError(f"HTTP {resp.status_code}：{resp.text[:200]}")
+        # 审查 P0-7：错误信息不再回显响应体。上游 4xx/5xx 的响应体常含请求回显
+        # （部分厂商会把 Authorization 头或原始 payload 打回来），而这条消息会
+        # 进日志、进页面提示，等于把密钥二次外泄。只保留状态码与提供方。
+        raise AICallError(f"HTTP {resp.status_code}（提供方 {config.provider}）")
 
     try:
         data = resp.json()

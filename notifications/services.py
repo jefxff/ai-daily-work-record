@@ -140,6 +140,29 @@ def has_emitted(template_code, recipient, dedup_context):
     return Notification.objects.filter(dedup_key=key).exists()
 
 
+def safe_link(raw):
+    """公告跳转链接的协议白名单（审查 FE-01）。
+
+    管理员在「系统公告」里填的 ``link`` 会被前端直接写进 ``location.href`` 与
+    ``<a href>``；原实现只 ``strip()``，填 ``javascript:alert(1)`` 即对所有收到
+    公告的用户形成 DOM XSS（管理员权限被降级成「可对全员注入脚本」）。
+
+    放行口径：站内相对路径（``/`` 开头，且不以 ``//`` 开头，避免协议相对 URL
+    跳到外站）与 ``http://`` / ``https://``。其余（``javascript:`` / ``data:`` /
+    ``vbscript:`` 等）一律清空——宁可跳转失效，也不执行脚本。
+    """
+    value = (raw or '').strip()
+    if not value:
+        return ''
+    lowered = value.lower()
+    if lowered.startswith('http://') or lowered.startswith('https://'):
+        return value
+    if value.startswith('/') and not value.startswith('//'):
+        return value
+    logger.warning('公告链接协议不在白名单内，已清空：%r', value[:80])
+    return ''
+
+
 def announce(title, content, *, created_by, link="", priority="normal",
              expires_days=None, recipients=None):
     """管理员系统公告批量推送（模板 system_announcement，无幂等/聚合）。
@@ -153,6 +176,8 @@ def announce(title, content, *, created_by, link="", priority="normal",
     if template is None:
         logger.error("系统公告模板缺失，公告未推送")
         return 0
+    # 审查 FE-01：入库前收口协议，避免 javascript: 链接被前端直接执行
+    link = safe_link(link)
     User = get_user_model()
     if recipients is None:
         recipients = User.objects.filter(is_active=True)

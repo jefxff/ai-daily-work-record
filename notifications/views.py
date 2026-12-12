@@ -22,7 +22,7 @@ from work_record.http_utils import is_ajax as _is_ajax  # 统一实现（复核�
 from work_record.http_utils import per_page as _shared_per_page
 
 from . import scheduler, services
-from .models import Notification, ScheduledTask, TEMPLATE_CATEGORIES
+from .models import Notification, ScheduledTask, TEMPLATE_CATEGORIES, PRIORITY_CHOICES
 
 
 def _superuser_required(view_func):
@@ -292,10 +292,23 @@ def announce(request):
         except (TypeError, ValueError):
             expires_days = None
         errors = {}
+        # 审查 P1-58：priority 原样落库不比对 choices；expires_days 可为负 →
+        # expires_at 算成过去时间 → 入队即被判 expired，收件人永远收不到公告。
+        # 这两项都属「不报错但结果全错」的静默失败，必须在入口拦下。
+        if priority not in dict(PRIORITY_CHOICES):
+            errors["priority"] = "优先级取值非法"
+            priority = "normal"
+        if expires_days is not None and not 1 <= expires_days <= 365:
+            errors["expires_days"] = "有效期需在 1~365 天之间（留空表示不过期）"
         if not title:
             errors["title"] = "请填写公告标题"
         if not content:
             errors["content"] = "请填写公告内容"
+        # 审查 FE-01：链接只接受站内相对路径与 http(s)，javascript:/data: 等
+        # 会在前端被写进 location.href 直接执行。这里先拦下来给管理员看，
+        # services.safe_link 再做一次兜底（历史数据与 API 入口同样受保护）。
+        if link and not services.safe_link(link):
+            errors["link"] = "链接只支持站内路径（如 /daily_record/）或 http(s) 地址"
         if errors:
             return render(request, "notifications/announce_form.html",
                           {"errors": errors, "form_data": request.POST}, status=422)

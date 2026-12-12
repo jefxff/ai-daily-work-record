@@ -38,6 +38,7 @@
             <label class="form-label" for="link">跳转链接（可选）</label>
             <input type="text" id="link" name="link" class="form-control" maxlength="500"
                    value="{{ form_data.link|default:'' }}" placeholder="如 /daily_record/，点击通知可直达">
+            <div class="form-hint">只支持站内路径（以 / 开头）或 http(s) 地址；其他协议会被拒绝。</div>
         </div>
 
         <div style="display:flex;gap:1.5rem;flex-wrap:wrap;">

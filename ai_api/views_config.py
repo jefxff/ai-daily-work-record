@@ -18,6 +18,7 @@
 
 import ipaddress
 import logging
+import os
 from urllib.parse import urlsplit
 
 from django.contrib import messages
@@ -77,9 +78,33 @@ NEW_DEFAULTS = {
 _BLOCKED_HOSTS = {"metadata", "metadata.google.internal", "0.0.0.0"}  # nosec B104
 
 
+def _ai_allowed_hosts():
+    """AI 出网主机白名单（审查 P0-7）。
+
+    读 ``AI_ALLOWED_HOSTS``（逗号分隔，小写主机名）。**未配置时返回空列表**，
+    语义是「不做白名单收口」，保持既有内网部署（远程 Ollama / LM Studio）
+    开箱可用；配置后只允许名单内主机，且私网字面量必须在名单内显式放行。
+    """
+    raw = os.environ.get('AI_ALLOWED_HOSTS', '')
+    return [h.strip().lower() for h in raw.split(',') if h.strip()]
+
 
 def _validate_base_url(raw) -> str:
-    """校验 API 地址，返回错误消息；通过返回空串。"""
+    """校验 API 地址，返回错误消息；通过返回空串。
+
+    审查 P0-7：原实现只挡云元数据主机名、不解析 DNS，等价于允许把内网
+    API Key POST 到任意可达地址。现在分三层：
+
+    1. 基础形态校验（scheme / 主机名 / 不允许内嵌凭据）；
+    2. **配置了** ``AI_ALLOWED_HOSTS`` 时，主机必须在名单内——这是显式开启的
+       收口模式，私网/回环也要在名单里逐项放行；
+    3. 未配置白名单时保持既有口径（放行私网与回环，只挡元数据/链路本地），
+       因为本项目的默认 provider 就是本地 Ollama（``127.0.0.1:11434``），
+       一刀切拒绝回环会让「开箱即用」直接失效。
+
+    收口模式是**可选**的：单机内网部署不配即可，对外暴露的部署应配上
+    ``AI_ALLOWED_HOSTS`` 把出网目标钉死。
+    """
     raw = (raw or "").strip()
     if not raw:
         return ""  # 留空 = 使用 provider 默认地址
@@ -93,9 +118,16 @@ def _validate_base_url(raw) -> str:
     host = parts.hostname.strip("[]").lower()
     if host in _BLOCKED_HOSTS:
         return "API 地址不能指向云元数据等保留主机"
+
+    allowed = _ai_allowed_hosts()
+    if allowed and host not in allowed:
+        return (f"主机 {host} 不在 AI_ALLOWED_HOSTS 白名单内"
+                f"（当前白名单：{'、'.join(allowed)}）")
+
     try:
         ip = ipaddress.ip_address(host)
     except ValueError:
+        # 域名：白名单已放行则通过；未配置白名单时保留既有域名放行口径
         return ""
     if ip.is_link_local or ip.is_multicast or ip.is_unspecified or ip.is_reserved:
         return "API 地址不能指向链路本地/保留地址"

@@ -123,6 +123,8 @@ class UserAdminSerializer(serializers.ModelSerializer):
             is_active=validated_data.get("is_active", True),
             profile_data=profile_data,
             roles=roles,
+            # 授权上界（P0-3）：非超管只能挂载自己权限范围内的角色
+            actor=self.context["request"].user,
         )
 
     def update(self, instance, validated_data):
@@ -282,6 +284,7 @@ class RoleAdminViewSet(viewsets.ModelViewSet):
                 description=data.get("description", ""),
                 is_active=data.get("is_active", False),
                 permission_codes=codes,
+                actor=self.request.user,
             )
         except ua.AccountRuleError as exc:
             raise ValidationError({"detail": str(exc)}) from exc
@@ -308,6 +311,7 @@ class RoleAdminViewSet(viewsets.ModelViewSet):
                 description=serializer.validated_data.pop("description", None),
                 is_active=serializer.validated_data.pop("is_active", None),
                 permission_codes=codes,
+                actor=self.request.user,
             )
         except ua.AccountRuleError as exc:
             raise ValidationError({"detail": str(exc)}) from exc

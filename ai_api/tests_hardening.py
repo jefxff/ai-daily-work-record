@@ -332,3 +332,85 @@ class AiConfigBaseUrlTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(resp.json()["ok"])
         conn.assert_not_called()
+
+
+class AiAllowedHostsWhitelistTests(TestCase):
+    """审查 P0-7：配置 AI_ALLOWED_HOSTS 后，出网目标被钉死在白名单内。
+
+    未配置时保持既有口径（放行内网/回环，项目默认 provider 就是本地 Ollama），
+    配置后才是收口模式——私网/回环也必须在名单里逐项放行。
+    """
+
+    def test_whitelist_rejects_host_outside_list(self):
+        from unittest import mock
+
+        from .views_config import _validate_base_url
+
+        with mock.patch.dict('os.environ', {'AI_ALLOWED_HOSTS': 'api.example.com'}):
+            msg = _validate_base_url('https://evil.example.org/v1')
+            self.assertIn('AI_ALLOWED_HOSTS', msg)
+            self.assertIn('evil.example.org', msg)
+
+    def test_whitelist_allows_listed_private_host(self):
+        from unittest import mock
+
+        from .views_config import _validate_base_url
+
+        with mock.patch.dict('os.environ',
+                             {'AI_ALLOWED_HOSTS': '127.0.0.1,10.0.0.5'}):
+            self.assertEqual(_validate_base_url('http://127.0.0.1:11434'), '')
+            self.assertEqual(_validate_base_url('http://10.0.0.5:8000/v1'), '')
+
+    def test_whitelist_still_blocks_metadata_host(self):
+        from unittest import mock
+
+        from .views_config import _validate_base_url
+
+        with mock.patch.dict('os.environ',
+                             {'AI_ALLOWED_HOSTS': 'metadata.google.internal'}):
+            # 元数据主机即使被写进白名单也仍然拒绝（先于白名单判断）
+            self.assertIn('保留', _validate_base_url('http://metadata.google.internal/'))
+
+    def test_no_whitelist_keeps_lan_hosts_working(self):
+        from unittest import mock
+
+        from .views_config import _validate_base_url
+
+        with mock.patch.dict('os.environ', {'AI_ALLOWED_HOSTS': ''}, clear=False):
+            self.assertEqual(_validate_base_url('http://127.0.0.1:11434'), '')
+            self.assertEqual(_validate_base_url('http://192.168.1.20:11434'), '')
+
+
+class AiClientErrorRedactionTests(TestCase):
+    """审查 P0-7：上游 4xx/5xx 的响应体不得回显到错误信息里（防密钥二次外泄）。"""
+
+    def test_http_error_message_omits_response_body(self):
+        from unittest import mock
+
+        from .client import AICallError, chat
+
+        class _Cfg:
+            provider = 'minimax'
+            base_url = 'https://api.example.com/v1'
+            api_key_plain = 'sk-secret-should-not-leak'
+            model = 'abab6.5'
+            temperature = 0.2
+            max_tokens = 100
+            timeout = 5
+
+            def effective_base_url(self):
+                return self.base_url
+
+        class _Resp:
+            status_code = 401
+            # 模拟厂商把请求（含密钥）回显在错误体里
+            text = '{"error":"invalid key sk-secret-should-not-leak"}'
+
+            def json(self):
+                return {}
+
+        with mock.patch('ai_api.client.requests.post', return_value=_Resp()):
+            with self.assertRaises(AICallError) as ctx:
+                chat([{'role': 'user', 'content': 'hi'}], _Cfg())
+        self.assertNotIn('sk-secret-should-not-leak', str(ctx.exception))
+        self.assertIn('401', str(ctx.exception))
