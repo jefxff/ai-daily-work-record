@@ -1,6 +1,7 @@
 {% extends 'records/base.html' %}
 {% load accounts_tags %}
 {% load static %}
+{% load record_tags %}
 
 {% block page_title %}搜索结果{% endblock %}
 
@@ -98,7 +99,7 @@
                 <td data-label="项目地址">{{ decoration.project_address|default:'' }}</td>
                 <td data-label="开工日期">{{ decoration.start_date|date:'Y-m-d' }}</td>
                 <td data-label="原价">¥{{ decoration.original_price|default:0|floatformat:2 }}</td>
-                <td data-label="核后价">¥{{ decoration.final_price|floatformat:2 }}</td>
+                <td data-label="核后价">{{ decoration.final_price|money }}</td>
                 <td data-label="核减金额">¥{{ decoration.reduced_price|default:0|floatformat:2 }}</td>
                 <td data-label="操作">
                     <a href="{% url 'decoration_edit' decoration.id %}" class="btn-transparent">编辑</a>
@@ -284,7 +285,7 @@
                 <td data-label="项目提出部门">{{ evaluation.proposing_department }}</td>
                 <td data-label="提出人">{{ evaluation.proposer }}</td>
                 <td data-label="核价内容">{{ evaluation.evaluation_content|default:''|truncatechars:30 }}</td>
-                <td data-label="内控审核价">¥{{ evaluation.internal_control_price|floatformat:2 }}</td>
+                <td data-label="内控审核价">{{ evaluation.internal_control_price|money }}</td>
                 <td data-label="操作">
                     <a href="{% url 'price_evaluation_edit' evaluation.id %}" class="btn-transparent">编辑</a>
                     <form class="u-inline" method="post" action="{% url 'price_evaluation_delete' evaluation.id %}"  data-confirm="确定要删除这条记录吗？">{% csrf_token %}<button type="submit" class="btn-transparent btn-delete u-ml-2">删除</button></form>
@@ -361,7 +362,7 @@
                 <td data-label="公司名称">{{ insurance.company_name }}</td>
                 <td data-label="标题">{{ insurance.title }}</td>
                 <td data-label="单号">{{ insurance.order_number|default:'' }}</td>
-                <td data-label="保费">¥{{ insurance.premium|floatformat:2 }}</td>
+                <td data-label="保费">{{ insurance.premium|money }}</td>
                 <td data-label="签发日期">{{ insurance.issue_date|date:'Y-m-d' }}</td>
                 <td data-label="截止日期">{{ insurance.end_date|date:'Y-m-d' }}</td>
                 <td data-label="部门">{{ insurance.department }}</td>
@@ -432,7 +433,7 @@
                 <td data-label="原告">{{ complaint.plaintiff|default:"—" }}</td>
                 <td data-label="被告">{{ complaint.defendant }}</td>
                 <td data-label="案号">{{ complaint.case_number }}</td>
-                <td data-label="涉案金额（元）">¥{{ complaint.amount|floatformat:2 }}</td>
+                <td data-label="涉案金额（元）">{{ complaint.amount|money }}</td>
                 <td data-label="受理法院">{{ complaint.court }}</td>
                 <td data-label="代理律师">{{ complaint.lawyer }}</td>
                 <td data-label="进度">

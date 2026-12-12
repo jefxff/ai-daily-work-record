@@ -8,9 +8,14 @@
       因此不改动用户已习惯的默认列表顺序；
     - 合并列（如「业务员 / 申请日期」）只按主字段排序，title 已注明，避免误解；
     - 排序值始终经视图层白名单校验，模板里的 field 只是「发起请求的键」。
+
+    URL 用 Django 内置 {% querystring %} 生成（审查 FE-09）：原实现遍历
+    `request.GET.items` 手工拼接，有两个缺陷——一是 items 会丢掉同名多值参数
+    （多选筛选如 `status=a&status=b` 点排序后只剩一个），二是值里的 & / # 会
+    截断链接。分页模板已改用 querystring，这里与之对齐。
 {% endcomment %}
 <th scope="col"{% if th_class %} class="{{ th_class }}"{% endif %} aria-sort="{% if sort_field == field %}{% if sort_dir == 'desc' %}descending{% else %}ascending{% endif %}{% else %}none{% endif %}">
     <a class="th-sort{% if sort_field == field %} is-active{% endif %}"
-       href="?{% for k, v in request.GET.items %}{% if k != 'sort' and k != 'dir' and k != 'page' %}{{ k|urlencode }}={{ v|urlencode }}&{% endif %}{% endfor %}sort={{ field|urlencode }}&dir={% if sort_field == field and sort_dir == 'asc' %}desc{% else %}asc{% endif %}"
+       href="{% if sort_field == field and sort_dir == 'asc' %}{% querystring sort=field dir='desc' page=None %}{% else %}{% querystring sort=field dir='asc' page=None %}{% endif %}"
        title="按{{ label }}排序">{{ label }}<span class="th-sort__ind" aria-hidden="true"></span></a>
 </th>

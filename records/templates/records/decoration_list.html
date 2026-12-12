@@ -1,5 +1,6 @@
 {% extends 'records/base.html' %}
 {% load static %}
+{% load record_tags %}
 {% load accounts_tags %}
 {% load humanize %}
 
@@ -77,7 +78,7 @@
                         <td data-label="项目地址" class="cell-clamp" title="{{ decoration.project_address|default:'' }}"><span>{{ decoration.project_address|default:'' }}</span></td>
                         <td data-label="开工日期" class="cell-ellipsis">{{ decoration.start_date|date:'Y-m-d' }}</td>
                         <td data-label="原价" class="cell-ellipsis">¥{{ decoration.original_price|default:0|floatformat:2|intcomma }}</td>
-                        <td data-label="核后价" class="cell-ellipsis">¥{{ decoration.final_price|floatformat:2|intcomma }}</td>
+                        <td data-label="核后价" class="cell-ellipsis">{{ decoration.final_price|money }}</td>
                         <td data-label="核减金额" class="cell-ellipsis">¥{{ decoration.reduced_price|default:0|floatformat:2|intcomma }}</td>
                         <td data-label="操作" class="col-actions">
                             <div class="u-center-toolbar">

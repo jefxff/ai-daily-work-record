@@ -1,5 +1,6 @@
 {% extends 'records/base.html' %}
 {% load static %}
+{% load record_tags %}
 {% load accounts_tags %}
 {% load humanize %}
 
@@ -63,24 +64,24 @@
                         <td data-label="供应商1报价">
                             <div class="supplier-cell">
                                 <span class="supplier-name" title="{{ evaluation.supplier1_name|default:'' }}">{{ evaluation.supplier1_name|default:'—' }}</span>
-                                <span class="supplier-price">{% if evaluation.supplier1_price %}¥{{ evaluation.supplier1_price|floatformat:2|intcomma }}{% else %}—{% endif %}</span>
+                                <span class="supplier-price">{{ evaluation.supplier1_price|money }}</span>
                             </div>
                         </td>
                         <td data-label="供应商2报价">
                             <div class="supplier-cell">
                                 <span class="supplier-name" title="{{ evaluation.supplier2_name|default:'' }}">{{ evaluation.supplier2_name|default:'—' }}</span>
-                                <span class="supplier-price">{% if evaluation.supplier2_price %}¥{{ evaluation.supplier2_price|floatformat:2|intcomma }}{% else %}—{% endif %}</span>
+                                <span class="supplier-price">{{ evaluation.supplier2_price|money }}</span>
                             </div>
                         </td>
                         <td data-label="供应商3报价" class="col-optional">
                             <div class="supplier-cell">
                                 <span class="supplier-name" title="{{ evaluation.supplier3_name|default:'' }}">{{ evaluation.supplier3_name|default:'—' }}</span>
-                                <span class="supplier-price">{% if evaluation.supplier3_price %}¥{{ evaluation.supplier3_price|floatformat:2|intcomma }}{% else %}—{% endif %}</span>
+                                <span class="supplier-price">{{ evaluation.supplier3_price|money }}</span>
                             </div>
                         </td>
                         <td data-label="内控审核供应商" class="col-optional" title="{{ evaluation.internal_control_supplier|default:'' }}">{{ evaluation.internal_control_supplier|default:'—' }}</td>
-                        <td data-label="内控审核价" class="cell-ellipsis" title="¥{{ evaluation.internal_control_price|floatformat:2|intcomma }}">¥{{ evaluation.internal_control_price|floatformat:2|intcomma }}</td>
-                        <td data-label="核减金额" class="cell-ellipsis" title="¥{{ evaluation.get_reduction_amount|floatformat:2|intcomma }}">¥{{ evaluation.get_reduction_amount|floatformat:2|intcomma }}</td>
+                        <td data-label="内控审核价" class="cell-ellipsis" title="{{ evaluation.internal_control_price|money }}">{{ evaluation.internal_control_price|money }}</td>
+                        <td data-label="核减金额" class="cell-ellipsis" title="{{ evaluation.get_reduction_amount|money }}">{{ evaluation.get_reduction_amount|money }}</td>
                         <td data-label="操作" class="col-actions">
                     <div class="u-toolbar-inline">
                         <a href="{% url 'price_evaluation_detail' evaluation.id %}" class="btn-transparent btn-sm">详细</a>

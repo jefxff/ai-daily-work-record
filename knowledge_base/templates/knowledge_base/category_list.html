@@ -28,7 +28,7 @@
                 <tr>
                     <td data-label="分类名称">{{ category.name }}</td>
                     <td data-label="上级分类">{{ category.parent.name|default:'无' }}</td>
-                    <td data-label="文档数量">{{ category.documents.count }}</td>
+                    <td data-label="文档数量">{{ category.document_total }}</td>
                     <td data-label="排序">{{ category.sort_order }}</td>
                     <td data-label="操作">
                         {% can "knowledge" "update" %}

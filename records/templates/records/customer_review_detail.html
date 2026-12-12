@@ -138,18 +138,18 @@
                     <div class="cr-fin__inputs">
                         <div class="cr-fin__group-title">基础数据</div>
                         <div class="cr-kv" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-                            <div class="cr-kv__item"><div class="cr-kv__k">资产总额</div><div class="cr-kv__v">{{ object.total_assets|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">负债总额</div><div class="cr-kv__v">{{ object.total_liabilities|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">流动资产</div><div class="cr-kv__v">{{ object.current_assets|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">流动负债</div><div class="cr-kv__v">{{ object.current_liabilities|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">存货</div><div class="cr-kv__v">{{ object.inventory|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">应收账款</div><div class="cr-kv__v">{{ object.accounts_receivable|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">货币资金</div><div class="cr-kv__v">{{ object.cash|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">有息负债</div><div class="cr-kv__v">{{ object.interest_debt|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">营业收入（本期）</div><div class="cr-kv__v">{{ object.revenue|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">营业收入（上期）</div><div class="cr-kv__v">{{ object.prev_revenue|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">净利润</div><div class="cr-kv__v">{{ object.net_profit|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
-                            <div class="cr-kv__item"><div class="cr-kv__k">经营活动现金流净额</div><div class="cr-kv__v">{{ object.operating_cash_flow|default_if_none:'—'|floatformat:2|intcomma }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">资产总额</div><div class="cr-kv__v">{{ object.total_assets|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">负债总额</div><div class="cr-kv__v">{{ object.total_liabilities|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">流动资产</div><div class="cr-kv__v">{{ object.current_assets|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">流动负债</div><div class="cr-kv__v">{{ object.current_liabilities|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">存货</div><div class="cr-kv__v">{{ object.inventory|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">应收账款</div><div class="cr-kv__v">{{ object.accounts_receivable|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">货币资金</div><div class="cr-kv__v">{{ object.cash|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">有息负债</div><div class="cr-kv__v">{{ object.interest_debt|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">营业收入（本期）</div><div class="cr-kv__v">{{ object.revenue|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">营业收入（上期）</div><div class="cr-kv__v">{{ object.prev_revenue|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">净利润</div><div class="cr-kv__v">{{ object.net_profit|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
+                            <div class="cr-kv__item"><div class="cr-kv__k">经营活动现金流净额</div><div class="cr-kv__v">{{ object.operating_cash_flow|floatformat:2|intcomma|default_if_none:'—' }}</div></div>
                         </div>
                     </div>
                     <aside class="cr-ratios">

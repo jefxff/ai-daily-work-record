@@ -5,6 +5,8 @@
 未命中时保持短缓存，避免升级后旧缓存无法失效。
 """
 
+from urllib.parse import parse_qs
+
 from django.conf import settings
 
 
@@ -24,7 +26,12 @@ class StaticCacheMiddleware:
         if response.status_code not in (200, 304):
             return response
 
-        if "v=" in (request.META.get("QUERY_STRING") or ""):
+        # 审查 FE-03：原实现用 `"v=" in QUERY_STRING` 做子串判断，`?nav=1`、
+        # `?x=v=1` 这类参数也会命中一年 immutable。手工版本号一旦改成别的参数名，
+        # 浏览器会把旧文件钉死一年，升级后完全无法失效。改为按参数名精确判断：
+        # 必须真的存在名为 v 且非空的参数才下发长缓存。
+        version = parse_qs(request.META.get("QUERY_STRING") or "").get("v", [""])[0]
+        if version:
             response["Cache-Control"] = (
                 f"public, max-age={self.IMMUTABLE_MAX_AGE}, immutable"
             )

@@ -1,5 +1,6 @@
 {% extends 'records/base.html' %}
 {% load static %}
+{% load record_tags %}
 {% load accounts_tags %}
 
 {% block page_title %}客户详情 - {{ complaint.customer_name }} - 每日工作记录管理网站{% endblock %}
@@ -40,8 +41,8 @@
                 {% else %}
                 <span class="status-badge warning">{{ complaint.complaint_status }}</span>
                 {% endif %}
-                {% if complaint.compensation_amount %}
-                <span class="dc-claim">赔偿诉求 <b class="dc-mono">¥{{ complaint.compensation_amount|floatformat:2 }}</b></span>
+                {% if complaint.compensation_amount is not None %}
+                <span class="dc-claim">赔偿诉求 <b class="dc-mono">{{ complaint.compensation_amount|money }}</b></span>
                 {% endif %}
             </div>
             {% if complaint.sla_hours %}
@@ -116,7 +117,7 @@
                     </div>
                     <div class="dc-cell">
                         <div class="dc-label">客户诉求（赔偿金额）</div>
-                        <div class="dc-value dc-mono">{% if complaint.compensation_amount %}¥{{ complaint.compensation_amount|floatformat:2 }}{% else %}-{% endif %}</div>
+                        <div class="dc-value dc-mono">{{ complaint.compensation_amount|money }}</div>
                     </div>
                     <div class="dc-cell">
                         <div class="dc-label">是否报保险</div>

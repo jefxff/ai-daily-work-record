@@ -1,5 +1,6 @@
 {% extends 'records/base.html' %}
 {% load static %}
+{% load record_tags %}
 {% load accounts_tags %}
 {% load humanize %}
 
@@ -119,7 +120,7 @@
                         <td data-label="公司名称" class="cell-ellipsis" title="{{ insurance.company_name }}">{{ insurance.company_name }}</td>
                         <td data-label="标题" class="cell-ellipsis" title="{{ insurance.title }}">{{ insurance.title }}</td>
                         <td data-label="单号" class="cell-ellipsis" title="{{ insurance.order_number|default:'' }}">{{ insurance.order_number|default:'' }}</td>
-                        <td data-label="保费" class="cell-ellipsis">¥{{ insurance.premium|floatformat:2|intcomma }}</td>
+                        <td data-label="保费" class="cell-ellipsis">{{ insurance.premium|money }}</td>
                         <td data-label="签发 / 截止">
                             <div class="cell-stack">
                                 <span class="cell-stack__main">{{ insurance.issue_date|date:'Y-m-d' }}</span>

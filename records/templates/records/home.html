@@ -1,5 +1,6 @@
 {% extends 'records/base.html' %}
 {% load static %}
+{% load record_tags %}
 {% load accounts_tags %}
 
 {% block page_title %}我的工作台 · 每日工作记录管理网站{% endblock %}
@@ -234,7 +235,7 @@
             </div>
             <div class="home-module__main">{{ total_price_evaluations }}</div>
             <div class="home-module__subs">
-                <div class="home-module__sub"><span>核减金额</span><b>¥{{ total_price_reduction|floatformat:2 }}</b></div>
+                <div class="home-module__sub"><span>核减金额</span><b>{{ total_price_reduction|money }}</b></div>
                 <div class="home-module__sub"><span>有核减项目</span><b>{{ price_reduced_projects }}</b></div>
             </div>
         </a>

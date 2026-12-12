@@ -1,5 +1,6 @@
 {% extends 'records/base.html' %}
 {% load static %}
+{% load record_tags %}
 
 {% block page_title %}到期预警 - 每日工作记录管理网站{% endblock %}
 
@@ -149,7 +150,7 @@
                         <td data-label="说明">{{ item.subtitle|default:'' }}</td>
                         <td data-label="到期日期">{{ item.date|date:'Y-m-d' }}</td>
                         <td data-label="剩余天数">
-                            {% if item.days_left < 0 %}已过期 {{ item.days_left|stringformat:"d"|cut:"-" }} 天{% elif item.days_left == 0 %}今天到期{% else %}剩余 {{ item.days_left }} 天{% endif %}
+                            {% if item.days_left < 0 %}已过期 {{ item.days_left|absval }} 天{% elif item.days_left == 0 %}今天到期{% else %}剩余 {{ item.days_left }} 天{% endif %}
                         </td>
                         <td data-label="状态">
                             {% if item.days_left < 0 %}

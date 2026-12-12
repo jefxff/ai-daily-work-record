@@ -1,5 +1,6 @@
 {% extends 'records/base.html' %}
 {% load static %}
+{% load record_tags %}
 {% load accounts_tags %}
 {% load humanize %}
 
@@ -134,7 +135,7 @@
                         <td data-label="原告" class="cell-ellipsis" title="{{ complaint.plaintiff }}">{{ complaint.plaintiff|default:"—" }}</td>
                         <td data-label="被告" class="cell-ellipsis" title="{{ complaint.defendant }}">{{ complaint.defendant }}</td>
                         <td data-label="案号" class="cell-ellipsis" title="{{ complaint.case_number }}">{{ complaint.case_number }}</td>
-                        <td data-label="涉案金额（元）" class="cell-ellipsis">{% if complaint.amount %}¥{{ complaint.amount|floatformat:2|intcomma }}{% else %}—{% endif %}</td>
+                        <td data-label="涉案金额（元）" class="cell-ellipsis">{{ complaint.amount|money }}</td>
                         <td data-label="受理法院 / 律师">
                             <div class="cell-stack">
                                 <span class="cell-stack__main" title="{{ complaint.court }}">{{ complaint.court|default:"—" }}</span>

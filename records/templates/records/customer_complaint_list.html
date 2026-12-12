@@ -1,5 +1,6 @@
 {% extends 'records/base.html' %}
 {% load static %}
+{% load record_tags %}
 {% load accounts_tags %}
 {% load humanize %}
 
@@ -157,7 +158,7 @@
                             <span>{{ complaint.complaint_description|default:"未填写" }}</span>
                         </td>
                         <td data-label="赔偿金额" class="cell-ellipsis">
-                            {% if complaint.compensation_amount %}¥{{ complaint.compensation_amount|floatformat:2|intcomma }}{% else %}—{% endif %}
+                            {{ complaint.compensation_amount|money }}
                         </td>
                         <td data-label="客诉状态">
                             <div class="cell-stack">
