@@ -2221,6 +2221,11 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
   }
   .table-head-sticky > thead > tr > th:first-child,
   .table-head-sticky > thead > tr > th.col-actions { z-index: calc(var(--z-sticky-head) + 1); }
+  /* 表格被 overflow 容器裁剪时（详情页 .card-body 等），sticky 的滚动上下文是那个
+     容器而不是页面，此时 top 必须为 0：沿用 --h-topbar 会把 th 从容器顶部下推
+     56px，正好压住表体首行——档案详情页的借阅记录表只有 1 行，表头一盖，
+     整张表看上去就是空的（表头在、数据行不见）。 */
+  .table-head-sticky--in-container > thead > tr > th { top: 0; }
 }
 
 @media print {

@@ -330,7 +330,28 @@
                 wrap.appendChild(table);
             }
             table.classList.add('table-head-sticky');
+            /* 表头吸附的 top 偏移是按「相对页面滚动」设计的（--h-topbar）。
+               若表格被一个 overflow:hidden/auto 的容器裁剪（详情页的 .card-body、
+               记录页的 .dr-view-pane），sticky 的滚动上下文变成那个容器而非页面，
+               top:56px 会把 th 从容器顶部往下推，同样高度的行就被压在下面看不见
+               （档案详情页借阅记录表只有 1 行，表头正好盖住它，整张表看着是空的）。
+               这类表格改为在容器内吸附（top:0）。 */
+            if (hasClippingAncestor(table)) {
+                table.classList.add('table-head-sticky--in-container');
+            }
         });
+    }
+
+    /* 表格祖先链上是否存在非文档级的滚动/裁剪容器 */
+    function hasClippingAncestor(table) {
+        var el = table.parentElement;
+        while (el && el !== document.body && el !== document.documentElement) {
+            var cs = window.getComputedStyle(el);
+            var oy = cs.overflowY, ox = cs.overflowX;
+            if (oy !== 'visible' || ox !== 'visible') return true;
+            el = el.parentElement;
+        }
+        return false;
     }
 
     /* ---------- 3.6 数值列右对齐 ----------
