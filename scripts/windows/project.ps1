@@ -412,6 +412,20 @@ function Start-All {
             Show-Tail $WebOut
             throw 'web 启动失败，请查看上面的日志尾部。'
         }
+
+        # Start-Detached 走 WMI 建的是 `cmd.exe /c "... python manage.py runserver ..."`，
+        # 返回的 PID 是 cmd.exe 的，真正监听端口的是它的 python.exe 子进程。
+        # 把 cmd.exe 的 PID 写进 state ，status 显示的 PID 就会与 netstat 对不上，
+        # stop 也只能杀掉包装进程。这里回填真实监听 PID。
+        $owner = Get-PortOwner $Port
+        if ($owner -and $owner.Pid -gt 0) {
+            $webPid = [int]$owner.Pid
+            Write-Ok "web 实际监听 PID：$webPid"
+        } else {
+            $inst = @(Get-ProjectInstances -Patterns @('runserver', 'serve_https'))
+            if ($inst.Count -gt 0) { $webPid = [int]$inst[0].ProcessId }
+            Write-Warn "未能取到端口监听者 PID，回退为 $webPid。"
+        }
     }
 
     # ---- 调度器 ----
@@ -420,6 +434,13 @@ function Start-All {
     } else {
         $schedPid = Start-Scheduler $script:Python
         Write-Ok "调度器已启动（PID $schedPid）"
+
+        # 同上：Start-Detached 返回的是 cmd.exe 包装 PID，回填真实 python 调度器 PID
+        $schedInst = @(Get-ProjectInstances -Patterns @('run_scheduler'))
+        if ($schedInst.Count -gt 0) {
+            $schedPid = [int]$schedInst[0].ProcessId
+            Write-Ok "调度器实际 PID：$schedPid"
+        }
 
         $fresh = $false
         for ($i = 0; $i -lt 30; $i++) {
