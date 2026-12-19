@@ -52,5 +52,10 @@
         line-height: 1.6;
         margin-bottom: 0;
     }
+
+    /* 窄屏：1.5rem 内边距在 360px 屏上占掉 13% 宽度，正文被压成窄条 */
+    @media screen and (max-width: 640px) {
+        .content-section { padding: 1rem; }
+    }
 </style>
 {% endblock %}

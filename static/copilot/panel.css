@@ -617,7 +617,7 @@ body.copilot-dragging {
 /* ---------- 窄屏 / 移动端 ----------
    600px 以下直接做成全屏抽屉：外勤用手机查档案是真实场景，留 8px 边距
    换来的是"表格横向滚 + 输入框被键盘顶走"。触控目标统一抬到 40px。 */
-@media (max-width: 600px) {
+@media (max-width: 640px) {
     .copilot-panel {
         right: 0;
         left: 0;

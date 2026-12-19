@@ -556,7 +556,7 @@
 
 .dr-field-grid > .form-group { margin-bottom: 0; min-width: 0; }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
     .dr-field-grid,
     .dr-field-grid--2 { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1008,7 +1008,7 @@
 .page-actions .search-field { flex: 0 1 200px; min-width: 0; }
 .page-actions .search-field .search-input { width: 100%; min-width: 140px; }
 
-@media (max-width: 1439px) {
+@media (max-width: 1400px) {
     .dr-kpi-line { order: 3; }
 }
 
@@ -1576,7 +1576,7 @@
 }
 
 /* 4.9 窄屏：看板与日历退回可读的最小列数，避免 5 列挤成竖条 */
-@media (max-width: 1200px) {
+@media (max-width: 1280px) {
     .dr-board__grid,
     .dr-board__grid--done { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -1849,7 +1849,7 @@
 .dr-quick-progress__btn:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 
 /* 5.6 窄屏退让：先折行，后缩列；不允许任何新增区块横向顶出视口 */
-@media (max-width: 900px) {
+@media (max-width: 960px) {
     .dr-project-form { grid-template-columns: minmax(0, 1fr); }
     .dr-inline-form__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

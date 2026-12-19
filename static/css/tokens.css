@@ -38,7 +38,6 @@
   --c-bg:               #f0f2f5;   /* 页面底：与现有取值一致，不改观感 */
   --c-surface:          #ffffff;   /* 卡片、表格 */
   --c-surface-sunken:   #f7f8fa;   /* 表头、禁用底 */
-  --c-surface-inverse:  #12161c;   /* 反色块（如深色提示条），不用于侧边栏 */
 
   /* ---------- 色彩：文字层 ---------- */
   --c-text:             #1f1f1f;   /* 16.5:1 —— 沿用原有正文色，不用纯黑 */
@@ -55,7 +54,6 @@
   --c-on-danger:        #ffffff;   /* 底 --c-danger #cf1322 → 4.6:1 */
   --c-on-success:       #ffffff;   /* 底 --c-success #237804 → 5.0:1 */
   --c-on-warning:       #ffffff;   /* 底 --c-warning #b45309 → 4.7:1 */
-  --c-on-accent:        #ffffff;   /* 底 --c-accent #b45309 → 4.7:1 */
   --c-on-neutral:       #ffffff;   /* 底 --c-neutral #5c6370 → 5.9:1 */
   /* 遮罩层（弹窗/抽屉背后的压暗层），组件层禁止再写字面 rgba */
   --c-scrim:            rgba(18, 22, 28, 0.45);
@@ -87,6 +85,40 @@
   --c-borrowed:         #722ed1;   --c-borrowed-bg: #f9f0ff;  --c-borrowed-line: #d3adf7;
   /* 行内代码文字（如 settings.XXX）：替换 Bootstrap 粉 #d63384（淡底上 4.2:1，不达标） */
   --c-code:             #b02a5f;   /* 淡底上 5.9:1 */
+
+  /* ---------- 断点阶梯（全局 CSS 唯一允许的 max-width 取值） ----------
+   480  小屏手机（iPhone SE / 360–400dp）：表单动作按钮竖排、日历格压缩
+   640  窄屏（手机横屏 / 小平板竖）：侧栏收起、内容内边距收紧
+   768  平板竖：详情卡与表单栅格转单列
+   960  平板横：侧栏抽屉化、首页模块转 3 列
+   1280 宽屏：页面头部/操作区横排收束、看板转 2 列
+   1400 超宽：首页模块转 4 列
+   模板内联样式的断点属组件自身的「内容驱动」临界宽度（如 4 列网格塌成 3 列），
+   不参与本阶梯；新增全局断点必须先在此登记。 */
+
+/* ---------- 色彩：首页模块图标底座 ----------
+     11 个低饱和色相，只用于首页功能模块的 32×32 图标底座（.hm-ic--*）。
+     取 mid-tone：在 #ffffff 与深色主题 #161b23 上都能保持 3:1 以上的图形对比，
+     因此不做深浅主题双份定义。底座底色由 color-mix 从同一令牌派生 14% 透明度，
+     不再逐个写 rgba 字面量。 */
+  --c-accent-blue:      #3b82f6;
+  --c-accent-emerald:   #10b981;
+  --c-accent-rose:      #f43f5e;
+  --c-accent-amber:     #f59e0b;
+  --c-accent-slate:     #64748b;
+  --c-accent-violet:    #8b5cf6;
+  --c-accent-orange:    #f97316;
+  --c-accent-teal:      #14b8a6;
+  --c-accent-indigo:    #6366f1;
+  --c-accent-cyan:      #06b6d4;
+  --c-accent-sky:       #0284c7;
+
+  /* ---------- 色彩：打印 ----------
+     纸面不用主题色：屏幕态令牌在纸上会被打印机的色彩管理改写，
+     这里固定三枚与主题无关的纸面值，@media print 内只引用这三枚。 */
+  --c-print-line:       #999999;   /* 表格/卡片描边 */
+  --c-print-head-bg:    #f2f2f2;   /* 表头浅灰底 */
+  --c-print-bg:         #ffffff;   /* 纸面底色 */
 
   /* ---------- 字体 ---------- */
   /* 标题走宋体：档案系统该有公文语感，也是与"通用后台"最直观的区分点 */
@@ -193,9 +225,7 @@
 
   --c-bg:               #0d1117;
   --c-surface:          #161b23;
-  --c-surface-raised:   #1c232d;
   --c-surface-sunken:   #12171e;
-  --c-surface-inverse:  #0a0e13;
 
   --c-text:             #e8ecf2;
   --c-text-secondary:   #a6afbd;
@@ -206,7 +236,6 @@
   --c-on-danger:        #0d1117;   /* 深色主题危险色是亮红，必须配深字 */
   --c-on-success:       #0d1117;
   --c-on-warning:       #0d1117;
-  --c-on-accent:        #0d1117;
   --c-on-neutral:       #0d1117;
   --c-scrim:            rgba(0, 0, 0, 0.55);
 

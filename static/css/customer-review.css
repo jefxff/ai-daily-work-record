@@ -701,13 +701,13 @@
   .wt-add, .wt-remove, .skip-link, .copilot-launcher, .sidebar-scrim { display: none !important; }
   .main-content { margin: 0 !important; padding: 0 !important; }
   .cr-page, .cr-fin { display: block !important; }
-  .cr-card { border: 1px solid #999 !important; break-inside: avoid; }
-  .cr-card__head { background: #f2f2f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cr-card { border: 1px solid var(--c-print-line) !important; break-inside: avoid; }
+  .cr-card__head { background: var(--c-print-head-bg) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .rv-detail__body { display: block !important; }
   .rv-detail > summary { display: none !important; }
   .cr-print-title { font-family: var(--font-display); font-size: 15pt; text-align: center; margin: 0 0 8mm; }
   .cr-print-foot { margin-top: 8mm; display: flex; justify-content: space-between; font-size: 9pt; }
-  body { background: #fff !important; }
+  body { background: var(--c-print-bg) !important; }
 
   /* 宽表（评分表 415px、账期核对表 780px）在 A4 portrait 下会被压成窄条：
      这两张表单独走横向页，其余内容仍是纵向。 */
@@ -739,15 +739,17 @@
   }
 }
 
-/* ---------- 10. 响应式 ---------- */
-@media (max-width: 1180px) {
+/* ---------- 10. 响应式 ----------
+   三档全部加 screen 前缀：A4 纵向打印的 CSS 视口宽约 794px，会同时命中 1180 / 900 / 640
+   三档。打印版式由上面的 @media print 单独定义，屏幕态断点不应参与。 */
+@media screen and (max-width: 1280px) {
   .cr-page { grid-template-columns: minmax(0, 1fr); }
   .cr-side { position: static; }
   .cr-fin { grid-template-columns: minmax(0, 1fr); }
   .au-detail { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .cr-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cr-field--span3 { grid-column: span 2; }
   .cr-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }

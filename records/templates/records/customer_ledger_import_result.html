@@ -42,5 +42,12 @@
     .result-item.warning { background: var(--c-warning-bg); }
     .result-number { display: block; font-size: 2rem; font-weight: 700; line-height: 1.2; }
     .result-label { display: block; margin-top: 0.35rem; font-size: 0.85rem; color: var(--c-text-secondary); }
+
+    /* 窄屏：min-width:140px 的两个结果块在 360px 屏上会各自换行并撑满，改成一行两块更紧凑 */
+    @media screen and (max-width: 640px) {
+        .result-grid { gap: 0.5rem; margin: 1rem 0; }
+        .result-item { min-width: calc(50% - 0.25rem); padding: 0.875rem 0.5rem; }
+        .result-number { font-size: 1.5rem; }
+    }
 </style>
 {% endblock %}

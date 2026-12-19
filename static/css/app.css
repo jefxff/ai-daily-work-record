@@ -83,7 +83,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
     .container { max-width: 100%; }
     .top-nav-title { font-size: 1.1rem; }
 }
-@media (max-width: 576px) {
+@media (max-width: 640px) {
     .main-content { margin-top: 56px; }
     .sidebar { transform: translateX(-100%); width: var(--w-sidebar); top: 56px; height: calc(100vh - 56px); }
     .sidebar.show { transform: translateX(0); }
@@ -554,11 +554,11 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
         .notif-agg-badge { background: var(--c-warning-bg); color: var(--c-warning); border-radius: 4px; padding: 0 6px; font-size: 12px; font-weight: 500; }
 
         /* 响应式 */
-        @media (max-width: 1200px) {
+        @media (max-width: 1280px) {
             .nav-search-box { width: 180px; }
             .nav-tabs { gap: 1rem; }
         }
-        @media (max-width: 992px) {
+        @media (max-width: 960px) {
             .nav-search-box { display: none; }
             .nav-tabs { display: none; }
             /* 搜索框消失后由图标接管，否则手机上全站搜索没有任何入口 */
@@ -1679,19 +1679,22 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
 .home-module:hover { border-color: var(--c-primary); box-shadow: var(--sh-2); color: inherit; text-decoration: none; transform: translateY(-1px); }
 .home-module__top { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--c-text-secondary); }
 .home-module__icon { font-size: 0.9375rem; line-height: 1; }
-/* 着色底座：SVG 线性图标 + 低透明度色底，stroke 用 currentColor，深浅主题通用 */
+/* 着色底座：SVG 线性图标 + 低透明度色底，stroke 用 currentColor，深浅主题通用。
+   色相令牌见 static/css/tokens.css 的「首页模块图标底座」段，底座透明度统一 14%，
+   由 color-mix 派生 —— 组件层不再写 rgba 字面量（rose 原为 13%、amber/slate 15%，
+   统一到 14% 后肉眼无差别）。 */
 .hm-ic { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px; border-radius: 8px; }
-.hm-ic--blue { background: rgba(59, 130, 246, 0.14); color: #3b82f6; }
-.hm-ic--emerald { background: rgba(16, 185, 129, 0.14); color: #10b981; }
-.hm-ic--rose { background: rgba(244, 63, 94, 0.13); color: #f43f5e; }
-.hm-ic--amber { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-.hm-ic--slate { background: rgba(100, 116, 139, 0.15); color: #64748b; }
-.hm-ic--violet { background: rgba(139, 92, 246, 0.14); color: #8b5cf6; }
-.hm-ic--orange { background: rgba(249, 115, 22, 0.14); color: #f97316; }
-.hm-ic--teal { background: rgba(20, 184, 166, 0.14); color: #14b8a6; }
-.hm-ic--indigo { background: rgba(99, 102, 241, 0.14); color: #6366f1; }
-.hm-ic--cyan { background: rgba(6, 182, 212, 0.14); color: #06b6d4; }
-.hm-ic--sky { background: rgba(2, 132, 199, 0.14); color: #0284c7; }
+.hm-ic--blue { background: color-mix(in srgb, var(--c-accent-blue) 14%, transparent); color: var(--c-accent-blue); }
+.hm-ic--emerald { background: color-mix(in srgb, var(--c-accent-emerald) 14%, transparent); color: var(--c-accent-emerald); }
+.hm-ic--rose { background: color-mix(in srgb, var(--c-accent-rose) 14%, transparent); color: var(--c-accent-rose); }
+.hm-ic--amber { background: color-mix(in srgb, var(--c-accent-amber) 14%, transparent); color: var(--c-accent-amber); }
+.hm-ic--slate { background: color-mix(in srgb, var(--c-accent-slate) 14%, transparent); color: var(--c-accent-slate); }
+.hm-ic--violet { background: color-mix(in srgb, var(--c-accent-violet) 14%, transparent); color: var(--c-accent-violet); }
+.hm-ic--orange { background: color-mix(in srgb, var(--c-accent-orange) 14%, transparent); color: var(--c-accent-orange); }
+.hm-ic--teal { background: color-mix(in srgb, var(--c-accent-teal) 14%, transparent); color: var(--c-accent-teal); }
+.hm-ic--indigo { background: color-mix(in srgb, var(--c-accent-indigo) 14%, transparent); color: var(--c-accent-indigo); }
+.hm-ic--cyan { background: color-mix(in srgb, var(--c-accent-cyan) 14%, transparent); color: var(--c-accent-cyan); }
+.hm-ic--sky { background: color-mix(in srgb, var(--c-accent-sky) 14%, transparent); color: var(--c-accent-sky); }
 .home-module__name { font-weight: 500; color: var(--c-text); }
 .home-module__main { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; color: var(--c-text); }
 /* 次级指标固定两行：缺数据也占位，卡片之间才能横向对齐 */
@@ -1763,7 +1766,7 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
     .home-modules { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .home-quotes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 992px) {
+@media (max-width: 960px) {
     .home-modules { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 768px) {

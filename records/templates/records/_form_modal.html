@@ -52,4 +52,20 @@
     #formModalBody form p .helptext {
         color: var(--c-text-secondary); font-size: 0.8rem; margin-top: 0.25rem; display: block;
     }
+
+    /* 窄屏：0.9rem 输入字号在 iOS Safari 上聚焦会触发自动放大，
+       这里统一到 1rem 保持可读且不缩放；同时收紧上下间距，避免弹窗内容过长 */
+    @media screen and (max-width: 640px) {
+        #formModalBody form p { margin-bottom: 0.75rem; }
+        #formModalBody form p label { font-size: 0.875rem; }
+        #formModalBody form p input[type="text"],
+        #formModalBody form p input[type="number"],
+        #formModalBody form p input[type="date"],
+        #formModalBody form p input[type="datetime-local"],
+        #formModalBody form p input[type="email"],
+        #formModalBody form p input[type="tel"],
+        #formModalBody form p input[type="password"],
+        #formModalBody form p select,
+        #formModalBody form p textarea { font-size: 1rem; padding: 0.5rem; }
+    }
 </style>

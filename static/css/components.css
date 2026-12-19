@@ -298,7 +298,7 @@
   .table thead { display: table-header-group; }
   .table tr { break-inside: avoid; }
   .table th,
-  .table td { border: 1px solid #999; }
+  .table td { border: 1px solid var(--c-print-line); }
   a[href]::after { content: ""; }
   @page { margin: 12mm; }
 }
@@ -1740,6 +1740,16 @@ tr[data-href]:has(td .act-more[open]) > td { background: transparent; }
 }
 .col-settings-gear:hover { color: var(--c-primary); border-color: var(--c-primary); background: var(--c-primary-subtle); }
 .col-settings-gear[aria-expanded="true"] { color: var(--c-primary); border-color: var(--c-primary); background: var(--c-primary-subtle); }
+
+/* 快捷筛选按钮（如每日记录的「仅未完成」）激活态：
+   与筛选面板的「应用筛选」按钮同款主色底，明确表示当前列表已被该条件过滤。
+   原先是 daily_record_list.html 的内联 <style>，规则本身与页面无关，
+   收敛到组件层后该页不再需要内联样式块。 */
+.quick-filter-btn.is-active {
+  background: var(--c-primary-subtle) !important;
+  color: var(--c-primary) !important;
+  border-color: var(--c-primary) !important;
+}
 
 /* —— 9.8 分段视图切换（同一主题下的互斥子页）——
    用在「消息通知 / 定时任务」这类拆页场景：两页共用一个入口位置，视觉上是一组。
