@@ -740,7 +740,7 @@
 }
 
 /* ---------- 10. 响应式 ----------
-   三档全部加 screen 前缀：A4 纵向打印的 CSS 视口宽约 794px，会同时命中 1180 / 900 / 640
+   三档全部加 screen 前缀：A4 纵向打印的 CSS 视口宽约 794px，会同时命中 1280 / 960 / 640
    三档。打印版式由上面的 @media print 单独定义，屏幕态断点不应参与。 */
 @media screen and (max-width: 1280px) {
   .cr-page { grid-template-columns: minmax(0, 1fr); }
@@ -749,7 +749,7 @@
   .au-detail { grid-template-columns: minmax(0, 1fr); }
 }
 
-@media screen and (max-width: 900px) {
+@media screen and (max-width: 960px) {
   .cr-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cr-field--span3 { grid-column: span 2; }
   .cr-kv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
