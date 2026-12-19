@@ -18,4 +18,10 @@
 {% endif %}
 <!-- 附件资料（电子保单/批单/缴费凭证/理赔材料） -->
 {% include 'attachments/_panel.html' with att_obj=insurance %}
-<style>#formModal.form-modal { width: 720px; }</style>
+<style>#formModal.form-modal { width: 720px; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    #formModal.form-modal { width: 100%; max-width: 100%; }
+}
+</style>

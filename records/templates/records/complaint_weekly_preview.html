@@ -117,15 +117,15 @@
     .weekly-row { border-bottom: 1px solid var(--c-border); padding: 0.35rem 0; }
     .weekly-row > summary { cursor: pointer; font-size: 0.8rem; color: var(--c-text-secondary); }
     .weekly-row__fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 0.55rem; padding: 0.45rem 0; }
-    .weekly-row__fields label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.72rem; color: var(--c-text-secondary); }
+    .weekly-row__fields label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.75rem; color: var(--c-text-secondary); }
     .weekly-row__fields label:last-child { grid-column: 1 / -1; }
     .weekly-row__fields label small { font-weight: 400; }
 
     .weekly-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.5rem 0 1.5rem; }
 
-    .weekly-preview { position: sticky; top: 1rem; border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; background: #e9edf1; }
+    .weekly-preview { position: sticky; top: 1rem; border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden; background: var(--c-surface-sunken); }
     .weekly-preview__bar { padding: 0.45rem 0.85rem; font-size: 0.8rem; color: var(--c-text-secondary); background: var(--c-surface-sunken); border-bottom: 1px solid var(--c-border); }
-    .weekly-preview iframe { display: block; width: 100%; height: calc(100vh - 220px); min-height: 480px; border: 0; background: #fff; }
+    .weekly-preview iframe { display: block; width: 100%; height: calc(100vh - 220px); min-height: 480px; border: 0; background: var(--c-surface); }
 </style>
 {% endblock %}
 

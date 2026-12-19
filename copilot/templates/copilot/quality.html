@@ -245,6 +245,29 @@
     @keyframes aiq-rise {
         from { opacity: 0; transform: translateY(10px); }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* —— 数据外发横条：dl 五联，等宽数字 —— */
+    .aiq-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) {
+    /* ========================================================================
+       工业仪表风（只作用于本页）：等宽数字 + 发丝分割 + 语义状态色。
+       全部取值来自 tokens.css，暗色主题自动生效；禁止出现字面色值。
+       ======================================================================== */
+
+    /* —— 窗口分段选择器（放在 page-actions，跟随工具条排序） —— */
+    .aiq-seg { flex-wrap: wrap; }
+    /* 窗口切换靠右，与左侧「外发审计」共用一条工具栏 */
+    .aiq-window-group { flex-wrap: wrap; }
+    /* —— 区块小标题：分组标签语感 + 通栏发丝线 —— */
+    .aiq-section-title { flex-wrap: wrap; }
+    .aiq-rank li { grid-template-columns: 1fr; }
+    .aiq-rank__name { white-space: normal; }
+    /* —— 数据外发横条：dl 五联，等宽数字 —— */
+    .aiq-strip { grid-template-columns: 1fr; }
+}
 </style>
 {% endblock %}
 

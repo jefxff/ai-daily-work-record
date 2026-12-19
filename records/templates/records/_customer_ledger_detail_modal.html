@@ -164,4 +164,11 @@
     }
     .lgd-modal-attach-label { color: var(--c-text-tertiary); font-size: var(--fs-xs); }
     .lgd-modal-attach-empty { color: var(--c-text-secondary); }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .lgd-modal-tag { white-space: normal; }
+    .lgd-modal-credit { grid-template-columns: 1fr; }
+    .lgd-modal-credit-item { flex-wrap: wrap; }
+}
 </style>

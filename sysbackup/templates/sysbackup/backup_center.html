@@ -293,6 +293,11 @@
 #logTabs .nav-link:hover { color:var(--c-primary); background:none; }
 #logTabs .nav-link.active { color:var(--c-primary); border-bottom-color:var(--c-primary); background:none; font-weight:500; }
 #logTabs .badge { margin-left:2px; font-weight:400; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .table th { white-space: normal; }
+}
 </style>
 {% endblock %}
 

@@ -15,7 +15,7 @@
     /* 9 列在 1440 下必然横向溢出，把操作列固定在右侧，滚动时始终可见、不被裁切 */
     .samples-table th.actions-cell, .samples-table td.actions-cell {
         position: sticky; right: 0; background: var(--c-surface);
-        box-shadow: -3px 0 8px rgba(0,0,0,0.05); z-index: 2;
+        box-shadow: -3px 0 8px rgba(0,0,0,0.05); z-index: var(--z-sticky);
     }
     .samples-table tbody tr:hover td.actions-cell { background: var(--c-surface-sunken); }
     .samples-table tbody tr.row-deleted td.actions-cell { background: var(--c-surface-sunken); }
@@ -77,7 +77,7 @@
     /* 已删除行 */
     .row-deleted td { color: var(--c-text-tertiary) !important; background: var(--c-surface-sunken) !important; }
 
-    /* 窄屏：chips 换行后，右对齐的「导出 Excel / ＋送样登记」会孤悬在第二行
+    /* 窄屏：chips 换行后，右对齐的两个操作按钮会孤悬在第二行
        尾部，与 chips 长短参差。改为独占一行、两按钮等宽铺满；
        筛选行尾部「查询 / 重置」同样整行等分。 */
     @media (max-width: 640px) {
@@ -85,6 +85,48 @@
         .chip-actions .btn-primary, .chip-actions .btn-secondary { flex: 1 1 0; min-width: max-content; justify-content: center; }
         .filter-row .form-actions { flex: 1 1 100%; }
         .filter-row .form-actions .btn-primary, .filter-row .form-actions .btn-secondary { flex: 1 1 0; min-width: max-content; justify-content: center; }
+    }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    .samples-table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    .samples-table { min-width: 640px; }
+    .samples-table td, .samples-table th { white-space: normal; }
+    .samples-table td.actions-cell, .samples-table th.actions-cell { white-space: normal; }
+    .progress-cell { flex-wrap: wrap; }
+    /* 操作按钮：置于 chips 行右侧，规避日期控件重排导致的错位 */
+    .chip-actions { flex-wrap: wrap; }
+    .chip-actions .btn-primary, .chip-actions .btn-secondary { flex-wrap: wrap; }
+    .filter-form label { white-space: normal; }
+    .f-capsule { flex-wrap: wrap; }
+    .cap-label { white-space: normal; }
+    .cap-label { flex-wrap: wrap; }
+    .search-cap .form-control { width: 100%; max-width: 100%; }
+    .range-sep { flex-wrap: wrap; }
+    .del-toggle { white-space: normal; }
+    .del-toggle { flex-wrap: wrap; }
+    .form-actions { flex-wrap: wrap; }
+    .q-chip { flex-wrap: wrap; }
+}
+
+    @media screen and (max-width: 640px) {
+        .cap-date { width: 100% !important; }
+        select#fltSupplier, select#fltStatus { width: 100% !important; }
+        .samples-table td, .samples-table th { white-space: normal; }
+
+        /* 窄屏滚动提示：本表在 640px 下仍有 640px 最小宽度，会横向溢出。
+           提示必须留在媒体查询内——放到外层会在桌面端也冒出一条
+           「左右滑动」，而桌面端根本不需要滑动。 */
+        .table-container::after {
+            content: "← 左右滑动查看完整内容 →";
+            display: block;
+            padding: 0.5rem 0;
+            text-align: center;
+            font-size: var(--fs-xs);
+            color: var(--c-text-tertiary);
+        }
     }
 </style>
 {% endblock %}
@@ -156,7 +198,7 @@
 </div>
 
 <div class="table-container">
-    <div class="table-responsive">
+    <div class="table-responsive" data-wide-table="1">
         <div class="hidden-cols-hint">窄屏已隐藏 2 个次要列；需要逐列比对时请横屏或改用桌面端。</div><table class="table-ledger table--cards table table-sticky samples-table">
             <thead>
                 <tr>

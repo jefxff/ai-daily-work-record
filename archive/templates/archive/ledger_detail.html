@@ -35,6 +35,30 @@
         .lgd-toolbar .lgd-actions { margin-left: 0; flex-wrap: wrap; width: 100%; }
         .lgd-toolbar .lgd-actions .btn { flex: 1 1 0; min-width: max-content; justify-content: center; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    .lgd-table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    .lgd-toolbar .lgd-actions { flex-wrap: wrap; }
+    .lgd-table { min-width: 640px; }
+    .lgd-table th { white-space: normal; }
+    .lgd-table td { white-space: normal; }
+}
+
+    @media screen and (max-width: 640px) {
+        .lgd-table td, .lgd-table th { white-space: normal; }
+            /* 窄屏滚动提示：宽表在窄屏保留横向滚动，提示用户左右滑动 */
+            .lgd-table-wrap::after {
+                content: "← 左右滑动查看完整内容 →";
+                display: block;
+                padding: 0.5rem 0;
+                text-align: center;
+                font-size: var(--fs-xs);
+                color: var(--c-text-tertiary);
+            }
+    }
 </style>
 {% endblock %}
 

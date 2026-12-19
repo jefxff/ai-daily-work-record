@@ -24,6 +24,18 @@
     .att-count { display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; color: var(--c-text-secondary); }
     .att-count b { font-weight: 600; color: var(--c-primary-active); }
     .att-count svg { width: 13px; height: 13px; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 列预算（合计 100%）：表格固定布局，长文本列截断 */
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 列预算（合计 100%）：表格固定布局，长文本列截断 */
+    .table { min-width: 640px; }
+    /* 附件数：小圆点数字，没有附件时不占位 */
+    .att-count { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

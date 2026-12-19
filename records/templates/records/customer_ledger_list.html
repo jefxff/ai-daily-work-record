@@ -102,7 +102,7 @@
             {% endif %}{% has_filters as show_clear %}{% if show_clear %}<a class="filter-chip filter-chip--clear" href="{{ request.path }}" aria-label="全部清除筛选条件">全部清除<span aria-hidden="true"> ✕</span></a>{% endif %}</div>
     </div>
     <div class="table-container">
-        <div class="table-responsive">
+        <div class="table-responsive" data-wide-table="1">
             <div class="hidden-cols-hint">窄屏已隐藏 5 个次要列；需要逐列比对时请横屏或改用桌面端。</div>
             <table class="table-ledger table--cards table table-sticky table--fixed">
                 <thead>
@@ -234,6 +234,19 @@
         border-color: var(--c-danger);
     }
     .cl-confirm-actions { display: flex; gap: 0.75rem; justify-content: center; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 列预算（合计 100%）：固定布局；信用代码 / 档案编号为不可断长串，单行省略。 */
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 列预算（合计 100%）：固定布局；信用代码 / 档案编号为不可断长串，单行省略。 */
+    .table { min-width: 640px; }
+    .cl-confirm-backdrop.show { flex-wrap: wrap; }
+    .cl-confirm { width: 100%; max-width: 100%; }
+    .cl-confirm-actions { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

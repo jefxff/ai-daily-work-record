@@ -4,4 +4,10 @@
     {% include 'records/_daily_record_detail_body.html' %}
 </div>
 <script src="{% static 'js/pages/records/daily_record_subtask_status.js' %}?v=20261209n"></script>
-<style>#formModal.form-modal { width: 720px; }</style>
+<style>#formModal.form-modal { width: 720px; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    #formModal.form-modal { width: 100%; max-width: 100%; }
+}
+</style>

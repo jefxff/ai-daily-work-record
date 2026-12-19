@@ -20,7 +20,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
 .stat-value, .num, code, kbd, pre, samp { font-family: var(--font-mono); }
 
 /* 左侧导航栏 */
-.sidebar { position: fixed; top: 56px; left: 0; width: 250px; height: calc(100vh - 56px); background: rgba(255, 255, 255, 0.2); border-right: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 2px 0 8px rgba(0, 0, 0, 0.04); z-index: var(--z-sidebar); padding: 0.5rem 0 1rem; overflow-y: auto; transition: transform 0.3s ease; margin: 0; border-radius: 0; scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.35) transparent; }
+.sidebar { position: fixed; top: 56px; left: 0; width: var(--w-sidebar); height: calc(100vh - 56px); background: rgba(255, 255, 255, 0.2); border-right: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 2px 0 8px rgba(0, 0, 0, 0.04); z-index: var(--z-sidebar); padding: 0.5rem 0 1rem; overflow-y: auto; transition: transform 0.3s ease; margin: 0; border-radius: 0; scrollbar-width: thin; scrollbar-color: rgba(128, 128, 128, 0.35) transparent; }
 /* 细滚动条：默认粗条在 250px 窄栏里视觉占比过大；平时半透明，hover 才加深 */
 .sidebar::-webkit-scrollbar { width: 6px; }
 .sidebar::-webkit-scrollbar-track { background: transparent; }
@@ -35,7 +35,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
 .sidebar-menu-item a svg { flex-shrink: 0; opacity: 0.8; }
 .sidebar-menu-item a:hover, .sidebar-menu-item a.active { color: rgba(255, 255, 255, 0.95); background-color: rgba(255, 255, 255, 0.1); }
 .sidebar-menu-item a.active { font-weight: 600; }
-.sidebar-menu-item a.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 60%; background: rgba(255, 255, 255, 0.9); border-radius: 0; }
+.sidebar-menu-item a.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 60%; background: var(--c-sidebar-bar); border-radius: 0; }
 .sidebar-menu-item .dropdown-toggle { display: flex; align-items: center; gap: 0.625rem; width: 100%; text-align: left; background: none; border: none; padding: 0.625rem 1.5rem; color: rgba(255, 255, 255, 0.8); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: color 0.2s ease, background-color 0.2s ease; border-radius: 0; margin: 0; }
 .sidebar-menu-item .dropdown-toggle svg { flex-shrink: 0; opacity: 0.8; }
 .sidebar-menu-item .dropdown-toggle:hover { color: rgba(255, 255, 255, 0.95); background-color: rgba(255, 255, 255, 0.1); }
@@ -65,7 +65,9 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
 .sidebar-section-menu.show { max-height: 48rem; }
 
 /* 主内容区域 */
-.main-content { margin-left: 250px; min-height: 100vh; padding: 1.5rem; transition: margin-left 0.3s ease; display: flex; justify-content: center; margin-top: 56px; }
+/* min-height 用 calc(100vh - 56px)：顶栏是 fixed，主内容自带 56px 外边距，
+   若写 100vh 则页面恒定比视口高 56px，每页都出现多余的纵向滚动条。 */
+.main-content { margin-left: var(--w-sidebar); min-height: calc(100vh - 56px); padding: 1.5rem; transition: margin-left 0.3s ease; display: flex; justify-content: center; margin-top: 56px; }
 .container { background: transparent; border-radius: 0; padding: 0; margin: 0; max-width: none; width: 100%; }
 .mobile-menu-toggle { display: none; position: fixed; top: 0.75rem; left: 0.75rem; z-index: var(--z-dropdown); background: rgba(255, 255, 255, 0.9); border: none; border-radius: 0; padding: 0.5rem; cursor: pointer; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); }
 
@@ -83,7 +85,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
 }
 @media (max-width: 576px) {
     .main-content { margin-top: 56px; }
-    .sidebar { transform: translateX(-100%); width: 250px; top: 56px; height: calc(100vh - 56px); }
+    .sidebar { transform: translateX(-100%); width: var(--w-sidebar); top: 56px; height: calc(100vh - 56px); }
     .sidebar.show { transform: translateX(0); }
     .main-content { margin-left: 0; padding: 1rem; }
     .container { max-width: 100%; }
@@ -158,6 +160,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
             width: 3px;
             height: 55%;
             border-radius: 0 3px 3px 0;
+            background: var(--c-sidebar-bar);
         }
         .sidebar-menu-item .dropdown-toggle:hover { color: var(--c-primary); background: var(--c-surface-sunken); }
         .sidebar-menu-item .dropdown-toggle.active { color: var(--c-primary-active); background: var(--c-primary-subtle); border-radius: 8px; }
@@ -1141,7 +1144,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
         }
 
         /* === 轻量对话框（台账排序等非表单弹层） === */
-        .form-modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.45); z-index: var(--z-modal); display: none; align-items: flex-start; justify-content: center; padding: 5vh 1rem 2rem; overflow-y: auto; }
+        .form-modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--c-scrim); z-index: var(--z-modal); display: none; align-items: flex-start; justify-content: center; padding: 5vh 1rem 2rem; overflow-y: auto; }
         .form-modal-backdrop.show { display: flex; }
         .form-modal { background: var(--c-surface); border-radius: var(--r-lg); width: 640px; max-width: 96vw; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column; max-height: 90vh; }
         .form-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 0.875rem 1.25rem; border-bottom: 1px solid var(--c-border); flex-shrink: 0; }
@@ -1499,7 +1502,18 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
         .main-content { animation: pageFade 0.25s ease; }
         @keyframes pageFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation: none; transition: none; }
+            /* 旧写法 `*, *::before, *::after { animation: none }` 特异度为 0，
+               压不过 .main-content{animation:pageFade}、.app-toast{animation:toastIn}
+               这类类选择器（0,1,0），降级形同虚设。改用「时长归零 + !important」，
+               对任何元素、任何优先级都生效，同时保留动画终态（不会闪回初始帧）。 */
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                animation-delay: 0s !important;
+                transition-duration: 0.001ms !important;
+                transition-delay: 0s !important;
+                scroll-behavior: auto !important;
+            }
         }
 
         /* 窄屏隐藏次要列（模板给 th/td 加 .col-optional 启用）。
@@ -1518,7 +1532,7 @@ h1, h2, h3, h4, h5, h6, .page-title, .section-title, .top-nav-title, .sidebar-lo
         @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
 
         /* 确认模态 */
-        .confirm-modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.45); z-index: var(--z-modal); display: none; align-items: center; justify-content: center; }
+        .confirm-modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--c-scrim); z-index: var(--z-modal); display: none; align-items: center; justify-content: center; }
         .confirm-modal-backdrop.show { display: flex; }
         .confirm-modal { background: var(--c-surface); border-radius: 8px; width: 320px; max-width: 90vw; padding: 1.5rem; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12); }
         .confirm-modal .confirm-icon { text-align: center; font-size: 2rem; margin-bottom: 0.75rem; }
@@ -2195,8 +2209,7 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
 }
 
 @media print {
-  .table-responsive:has(.table-sticky) { max-height: none; overflow: visible; }
-  .table-sticky thead th { position: static; }
+  /* 打印规则已合并到文件末尾的「打印视图（合并块）」，此处不再重复声明 */
 }
 
 /* ============================================================================
@@ -2229,8 +2242,7 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
 }
 
 @media print {
-  .table-responsive:has(.table-head-sticky) { max-height: none; overflow: visible; }
-  .table-head-sticky > thead > tr > th { position: static; }
+  /* 打印规则已合并到文件末尾的「打印视图（合并块）」，此处不再重复声明 */
 }
 
 /* ============================================================================
@@ -2252,7 +2264,10 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
    滚动时 sticky 不生效），换来整页不溢出、且所有列都能横向滚动查看。
    ========================================================================== */
 @media (min-width: 961px) {
-  .table-container .table-responsive[data-wide-table] {
+  /* .lg-card 是档案总览页的卡片容器（archive/templates/archive/overview.html），
+     与 .table-container 同级同责，一并纳入；特异性同为 0,3,0。 */
+  .table-container .table-responsive[data-wide-table],
+  .lg-card .table-responsive[data-wide-table] {
     max-height: none;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -2260,14 +2275,14 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
   /* 横向滚动容器不产生竖向滚动，相对视口的表头吸附既无效果，又会因
      top:var(--h-topbar) 被下推 56px 盖住第一行数据（Playwright B4 实测：
      thead .th-sort 拦截 tbody 首行点击）。宽表内统一降级为静态表头。 */
-  .table-container .table-responsive[data-wide-table] thead th {
+  .table-container .table-responsive[data-wide-table] thead th,
+  .lg-card .table-responsive[data-wide-table] thead th {
     position: static;
   }
 }
 
 @media print {
-  /* 打印时宽表要完整落到纸上，不能被卡片裁掉 */
-  .table-container .table-responsive[data-wide-table] { overflow: visible; }
+  /* 打印规则已合并到文件末尾的「打印视图（合并块）」，此处不再重复声明 */
 }
 
 /* 侧栏二级菜单的当前项：.sidebar-menu-item a.active 已覆盖背景与左侧竖条，
@@ -2276,4 +2291,23 @@ a.home-kpi:hover .home-kpi__value { color: var(--c-primary-active); }
   color: var(--c-primary);
   font-weight: 600;
   background: var(--c-primary-subtle);
+}
+
+/* ============================================================================
+   打印视图（合并块）
+   ----------------------------------------------------------------------------
+   原先散在三处的 @media print（.table-sticky / .table-head-sticky / 宽表）
+   互不覆盖、读起来像三套规则，实际是一条：打印时一切吸附与滚动容器都要
+   解除，宽表要完整落到纸上。合并为一处，后续新增打印规则只改这一块。
+   ========================================================================== */
+@media print {
+  /* 吸附表头与首列：打印时一律回到文档流 */
+  .table-responsive:has(.table-sticky),
+  .table-responsive:has(.table-head-sticky) { max-height: none; overflow: visible; }
+  .table-sticky thead th,
+  .table-head-sticky > thead > tr > th { position: static; }
+
+  /* 宽表：不能被卡片裁掉 */
+  .table-container .table-responsive[data-wide-table],
+  .lg-card .table-responsive[data-wide-table] { overflow: visible; }
 }

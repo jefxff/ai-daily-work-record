@@ -77,4 +77,11 @@
     #formModalBody .kb-vis-option:has(input:checked) { border-color: var(--c-primary); background: var(--c-primary-subtle); color: var(--c-primary); font-weight: 500; }
     #formModalBody .kb-vis-option input { accent-color: var(--c-primary); margin: 0; }
     #formModalBody .kb-vis-hint { font-size: 0.75rem; color: var(--c-text-tertiary); margin: 0.35rem 0 0; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    #formModal.form-modal { width: 100%; max-width: 100%; }
+    #formModalBody .kb-row { flex-wrap: wrap; }
+    #formModalBody .kb-vis-option { flex-wrap: wrap; }
+}
 </style>

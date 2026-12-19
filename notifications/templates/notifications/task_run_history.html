@@ -96,5 +96,12 @@
             max-width: 100%;
         }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .task-filter-inline label { white-space: normal; }
+    .task-filter-inline label { flex-wrap: wrap; }
+    .summary-cell { white-space: normal; }
+}
 </style>
 {% endblock %}

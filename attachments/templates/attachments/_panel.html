@@ -127,7 +127,7 @@
         font-weight: 700;
         letter-spacing: 0.02em;
     }
-    .att-ext-pdf { background: #fde8e8; color: #c0392b; }
+    .att-ext-pdf { background: var(--c-danger-bg); color: var(--c-danger); }
     .att-row-main { flex: 1; min-width: 0; }
     .att-name {
         font-weight: 600;
@@ -170,6 +170,20 @@
         .att-row-actions { width: 100%; justify-content: flex-end; }
         .att-panel-head, .att-panel-body { padding-left: var(--sp-4); padding-right: var(--sp-4); }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .att-panel-title { flex-wrap: wrap; }
+    .att-file-pick { white-space: normal; }
+    .att-file-names { white-space: normal; }
+    /* —— 附件行 —— */
+    .att-list { flex-wrap: wrap; }
+    .att-row { flex-wrap: wrap; }
+    .att-ext { flex-wrap: wrap; }
+    .att-row-actions { flex-wrap: wrap; }
+    /* —— 空态：紧凑横条，避免整宽面板下方出现大片空白 —— */
+    .att-empty { flex-wrap: wrap; }
+}
 </style>
 
 <div class="att-panel" id="attPanel">

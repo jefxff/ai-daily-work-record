@@ -102,6 +102,13 @@
     .table-container { margin-top: 1rem; }
     .health-empty { text-align: center; }
     .disk-progress-wrap { padding: 0 12px 14px; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .health-section-title { flex-wrap: wrap; }
+    .health-table th { white-space: normal; }
+    .health-heartbeat { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

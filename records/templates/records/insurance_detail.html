@@ -19,6 +19,12 @@
     }
     /* 长文本（备注）独占整行 */
     .ins-fields-grid .ins-row-full { grid-column: 1 / -1; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    /* 保险详情字段：整宽卡片内改为双列排布，避免单列右侧大片留白 */
+    @media (min-width: 768px) { grid-template-columns: 1fr; }
+}
 </style>
 {% endblock %}
 

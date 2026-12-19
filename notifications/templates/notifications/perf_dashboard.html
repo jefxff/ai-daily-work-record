@@ -93,7 +93,7 @@
     .perf-path { color: var(--c-text); font-weight: 500; word-break: break-all; }
     .perf-sql {
         max-width: 520px; white-space: pre-wrap; word-break: break-all;
-        font-size: 0.76rem; font-family: var(--ff-mono, monospace);
+        font-size: 0.76rem; font-family: var(--font-mono);
     }
     .perf-empty { text-align: center; }
     .perf-note {
@@ -107,6 +107,17 @@
         padding: 1px 6px; border-radius: var(--r-sm);
     }
     .table-container { margin-top: 1rem; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    /* 分段控件：与操作条其他控件同高（32 + 上下边框 1 = 34） */
+    .perf-seg { flex-wrap: wrap; }
+    .perf-seg a { flex-wrap: wrap; }
+    .perf-card-label { white-space: normal; }
+    .perf-card-value { white-space: normal; }
+    .perf-section-title { flex-wrap: wrap; }
+    .perf-table th { white-space: normal; }
+}
 </style>
 {% endblock %}
 

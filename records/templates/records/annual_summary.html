@@ -192,6 +192,15 @@
     }
 
     .annual-note { margin-top: var(--sp-3); color: var(--c-text-secondary); font-size: var(--fs-xs); }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .annual-card-head { flex-wrap: wrap; }
+    .annual-avatar { flex-wrap: wrap; }
+    .annual-metric { flex-wrap: wrap; }
+    .annual-dept-list li { flex-wrap: wrap; }
+    .annual-share-head { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

@@ -365,6 +365,19 @@
         .docs-actions { flex-direction: column; align-items: stretch; }
         .docs-actions .btn { width: 100%; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    /* 整页详情：宽屏两列读字段，窄屏退回单列（与列表页窄屏策略一致） */
+    .credit-detail-grid { grid-template-columns: 1fr; }
+    .credit-detail-grid .detail-label { width: 100%; max-width: 100%; }
+    /* ---------- 前期资料 ---------- */
+    .docs-card__head { flex-wrap: wrap; }
+    .docs-progress { flex-wrap: wrap; }
+    .docs-item__type { flex-wrap: wrap; }
+    .docs-status-badge { flex-wrap: wrap; }
+    .docs-actions { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

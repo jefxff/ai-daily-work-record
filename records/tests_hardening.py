@@ -352,6 +352,7 @@ class LoggingTests(TestCase):
         env["DJANGO_SETTINGS_MODULE"] = "work_record.settings"
         env["DJANGO_DEBUG"] = "0"
         env["DJANGO_ALLOWED_HOSTS"] = "*"
+        env["PYTHONIOENCODING"] = "utf-8"
         code = "import django; from django.conf import settings; print(settings.ALLOWED_HOSTS)"
         out = subprocess.run(
             [_sys.executable, "-c", code],
@@ -359,10 +360,12 @@ class LoggingTests(TestCase):
             env=env,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=120,
         )
         self.assertNotEqual(out.returncode, 0, "生产模式不应允许通配符")
-        self.assertIn("ImproperlyConfigured", out.stderr + out.stdout)
+        self.assertIn("ImproperlyConfigured", (out.stderr or "") + (out.stdout or ""))
 
     def test_allowed_hosts_env_extends(self):
         """运维可通过 DJANGO_ALLOWED_HOSTS 追加域名，与旧行为兼容（只增不减）。"""

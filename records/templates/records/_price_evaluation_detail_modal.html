@@ -12,4 +12,10 @@
     <div class="detail-row"><div class="detail-label">内控审核供应商：</div><div class="detail-value">{{ evaluation.internal_control_supplier|default:"无" }}</div></div>
     <div class="detail-row"><div class="detail-label">内控审核价：</div><div class="detail-value">¥{{ evaluation.internal_control_price }}</div></div>
 </div>
-<style>#formModal.form-modal { width: 720px; }</style>
+<style>#formModal.form-modal { width: 720px; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    #formModal.form-modal { width: 100%; max-width: 100%; }
+}
+</style>

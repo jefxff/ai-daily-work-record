@@ -296,6 +296,22 @@
     @keyframes mp-rise {
         from { opacity: 0; transform: translateY(12px); }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .mp-tabs__group { flex-wrap: wrap; }
+    .mp-tabs__caption { flex-wrap: wrap; }
+    /* 现价牌：金属琥珀氛围光 + 顶部发丝渐变线，一眼锁定最新价 */
+    .mp-quote { flex-wrap: wrap; }
+    .mp-quote__head { flex-wrap: wrap; }
+    /* 涨跌印章：涨红跌绿（国内惯例），平底淡色底，等宽数字 */
+    .mp-delta { flex-wrap: wrap; }
+    /* 走势图卡 */
+    .mp-chart { flex-wrap: wrap; }
+    .mp-chart__legend { flex-wrap: wrap; }
+    /* —— 刷新按钮（工具条位） —— */
+    .btn-refresh { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

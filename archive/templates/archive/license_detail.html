@@ -23,6 +23,14 @@
         .lic-file-panel .d-flex { flex-wrap: wrap; }
         .lic-file-panel .btn { flex: 0 0 auto; white-space: nowrap; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .lic-detail-table td.lic-label { width: 100%; max-width: 100%; }
+    .lic-detail-table td.lic-label { white-space: normal; }
+    /* 扫描件操作按钮在窄屏允许换行，不把「在线预览/下载」压成竖排字 */
+    @media (max-width: 640px) { white-space: normal; }
+}
 </style>
 {% endblock %}
 

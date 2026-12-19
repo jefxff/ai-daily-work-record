@@ -359,7 +359,7 @@
         flex-shrink: 0;
         border-radius: 50%;
         background: var(--c-danger);
-        color: #fff;
+        color: var(--c-on-primary);
         font-weight: 700;
     }
     .cf-alert__list { margin: var(--sp-2) 0 0; padding-left: 1.1em; }
@@ -404,7 +404,7 @@
         width: 18px;
         height: 18px;
         border-radius: 50%;
-        background: #fff;
+        background: var(--c-surface);
         box-shadow: 0 1px 2px rgba(0, 0, 0, .18);
         transition: transform var(--dur-fast) var(--ease-out);
     }
@@ -419,7 +419,7 @@
     .cf-actions {
         position: sticky;
         bottom: 0;
-        z-index: 10;
+        z-index: var(--z-sticky);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -447,6 +447,29 @@
         .cf-actions { flex-direction: column; align-items: stretch; }
         .cf-actions__buttons { justify-content: flex-end; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    .cf-grid--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) {
+    .cf-hero__row { flex-wrap: wrap; }
+    /* ---------- 分区卡片 ---------- */
+    .cf-form { flex-wrap: wrap; }
+    .cf-card__head { flex-wrap: wrap; }
+    .cf-card__num { flex-wrap: wrap; }
+    .cf-grid--2 { grid-template-columns: 1fr; }
+    .cf-grid--3 { grid-template-columns: 1fr; }
+    .cf-grid--4 { grid-template-columns: 1fr; }
+    /* 错误摘要 */
+    .cf-alert { flex-wrap: wrap; }
+    .cf-alert__icon { flex-wrap: wrap; }
+    .cf-switch { flex-wrap: wrap; }
+    .cf-switch__text { flex-wrap: wrap; }
+    /* 底部操作条 */
+    .cf-actions { flex-wrap: wrap; }
+    .cf-actions__buttons { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

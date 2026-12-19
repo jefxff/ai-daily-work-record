@@ -201,5 +201,22 @@
         .ws-source-chips { width: 100%; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
         .ws-urgency { flex: 1 1 140px; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* === 表格列宽 === */
+    .workspace-table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    .ws-src-chip { white-space: normal; }
+    .ws-src-chip { flex-wrap: wrap; }
+    .ws-urgency { width: 100%; max-width: 100%; }
+    .ws-switch { white-space: normal; }
+    .ws-switch { flex-wrap: wrap; }
+    .ws-urgency-hint { flex-wrap: wrap; }
+    .ws-chip { flex-wrap: wrap; }
+    /* === 表格列宽 === */
+    .workspace-table { min-width: 640px; }
+}
 </style>
 {% endblock %}

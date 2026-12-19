@@ -123,27 +123,28 @@
   }
   .table--cards td:last-child { border-bottom: 0; }
   /* app.css 的 `.table tbody td`（padding 12px 24px / max-width 300px / 居中）以及各页面
-     {% block extra_css %} 里的 `.xxx td { max-width: 240px; white-space: nowrap; overflow:
-     hidden; text-overflow: ellipsis }`、`.xxx td.yyy { max-width: 200px }` 等窄屏约束，
+     extra_css 块里的窄屏约束（max-width 240px 或 200px，叠加 nowrap + hidden +
+     ellipsis），
      会压窄卡片、把值截断或居中。extra_css 在组件层之后渲染，同特异度下会覆盖组件层，
-     故这里用 (0,2,2) 的 `td[data-label]` 选择器统一复位——卡片模式本就以 data-label
+     故这里用 (0,3,2) 的 `td[data-label][data-label]` 选择器统一复位——卡片模式本就以 data-label
      作为标签来源，可精确命中所有卡片单元格，且不受各表格自有类名影响。
      另有一批模板在 td 上直接写了内联 style（如 samples/log_list.html 的
      `max-width:220px; white-space:nowrap; overflow:hidden`、import_step2.html 的
      `max-width:300px` + .text-truncate），内联样式只有 !important 能压过，
-     故这里对复位属性统一加 !important——它们是卡片模式下的"最终复位层"，
+     故只有 max-width / white-space / overflow 三项保留 !important——它们是卡片模式下的"最终复位层"，
      仅在 ≤640px 生效，不影响任何桌面端表现。 */
-  .table--cards tbody td[data-label] {
+  .table--cards tbody td[data-label][data-label] {
     max-width: none !important;
-    /* 复位 extra_css 的 nth-child 百分比列宽（如 .ins-table td:nth-child(1){width:18%}，
-       特异度 (0,2,0) 高于本层且后加载，会把卡片单元格压成竖排一字一行——UI 反馈 #1/#2） */
-    width: 100% !important;
-    padding: var(--sp-2) var(--sp-3) !important;
-    text-align: right !important;
-    font-size: var(--fs-sm) !important;
+    /* 复位 extra_css 的 nth-child 百分比列宽（如 .ins-table 的 td:nth-child(1) 被写成
+       width:18%，特异度 (0,2,0) 高于本层且后加载，会把卡片单元格压成竖排一字一行
+       ——UI 反馈 #1/#2） */
+    width: 100%;
+    padding: var(--sp-2) var(--sp-3);
+    text-align: right;
+    font-size: var(--fs-sm);
     white-space: normal !important;
     overflow: visible !important;
-    text-overflow: clip !important;
+    text-overflow: clip;
   }
   /* 卡片模式：复位各页面 extra_css 给 .table 设的 min-width（1040~1560px）。
      不复位时整张卡被撑到该宽度，右对齐的「值」被挤到视口外，看起来只剩左侧标签。
@@ -597,6 +598,17 @@ td[data-label="操作"] > div { justify-content: center; }
   /* 文字收起后图标不再需要与文字拉开间距 */
   html.act-icons td[data-label="操作"] :is(.btn, .btn-sm)[data-act]::before {
     margin-right: 0;
+  }
+  /* 键盘兜底：图标化只针对鼠标用户。Tab 聚焦时恢复文字标签，
+     否则纯图标按钮对键盘用户只剩一个无标签方块（悬浮气泡由
+     act-icons.js 的 focus 事件弹出，只在 pointer:fine 下生效，
+     触屏 + 外接键盘时拿不到）。 */
+  html.act-icons td[data-label="操作"] :is(.btn, .btn-sm)[data-act]:focus-visible {
+    padding: 0 8px;
+    font-size: var(--fs-xs);
+  }
+  html.act-icons td[data-label="操作"] :is(.btn, .btn-sm)[data-act]:focus-visible::before {
+    margin-right: 5px;
   }
 }
 
@@ -1425,7 +1437,7 @@ th[aria-sort="descending"] .th-sort__ind::before { display: none; }
       避免一刀切把小表格的正常换行也压成一行。
    需要完整展示的列仍可用 .cell-wrap 豁免。小屏卡片模式与打印一律还原。 */
 .table-sticky tbody td:not(.cell-wrap):not(.col-actions):not(.col-expand) {
-  max-width: 22em;
+  max-width: var(--cell-truncate-max, 22em);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1433,7 +1445,7 @@ th[aria-sort="descending"] .th-sort__ind::before { display: none; }
 .table-sticky tbody td.cell-wrap { white-space: normal; }
 
 td.is-clipped {
-  max-width: 22em;
+  max-width: var(--cell-truncate-max, 22em);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1863,6 +1875,15 @@ tr[data-href]:has(td .act-more[open]) > td { background: transparent; }
    窄屏覆盖见下方媒体查询 */
 .bk-create-main { flex: 1; min-width: 280px; }
 .bk-scan-form { flex: 1; max-width: 520px; }
+
+/* 筛选区内的搜索框不受 main.css 的 300px 上限约束。
+   main.css（后加载）的 `.page-actions .search-input { max-width: 300px }` 是
+   「单搜索框 + 右侧按钮」版式的保护：输入框无限拉伸会把按钮推到行尾。
+   但 .pa-filters 一行里往往有 1 个文本框 + 2 个下拉，300px 的绝对上限
+   会把下拉截断、右侧留白。此处用 `.page-actions .pa-filters > .search-input`
+   （3 类特异度 > main.css 的 2 类）压回去，与下方 ≤960px 媒体查询里的
+   同名规则同源，桌面端 / 窄屏口径一致。 */
+.page-actions .pa-filters > .search-input { max-width: none; }
 
 @media (max-width: 960px) {
     /* 包裹层：筛选区在上、主操作在下 */

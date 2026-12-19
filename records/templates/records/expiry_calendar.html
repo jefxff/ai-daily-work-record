@@ -540,7 +540,7 @@
     @media (max-width: 640px) {
         .expiry-cal { padding: 10px 12px; }
         .expiry-cal-grid { gap: 3px; }
-        .expiry-cal-wd { font-size: 11px; padding: 2px 0; }
+        .expiry-cal-wd { font-size: 12px; padding: 2px 0; }
         .expiry-cal-cell {
             min-height: 56px;
             padding: 4px 5px 5px;
@@ -572,7 +572,78 @@
             overflow: visible;
         }
         .expiry-cal-item::before { position: static; width: 6px; height: 6px; }
-        .expiry-cal-more { padding-left: 0; font-size: 10px; line-height: 1.2; }
+        .expiry-cal-more { padding-left: 0; font-size: 12px; line-height: 1.2; }
+    }
+
+    /* 降低动态效果：用户开启「减少动画」时停掉无限动画与过渡 */
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration: 0s !important;
+            animation-delay: 0s !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0s !important;
+            transition-delay: 0s !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 每天一个分组、各自一张表：默认 auto 布局会按各表内容分别计算列宽，
+       导致 32 张表的列位置层层错开（宽屏下尤其明显）。这里改为 fixed 布局，
+       由首行 th 的百分比宽度统一决定列网格——所有分组表宽度相同，故列位置完全一致。
+       百分比按最窄场景（表宽 = min-width 860px）反算，保证任何宽度下内容不溢出。 */
+    .expiry-day-table { min-width: 768px; }
+    .expiry-params-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) {
+    /* 时间窗口：标签与输入框同一行，右侧带「天」单位后缀 */
+    .expiry-horizon { white-space: normal; }
+    /* 时间窗口：标签与输入框同一行，右侧带「天」单位后缀 */
+    .expiry-horizon { flex-wrap: wrap; }
+    .expiry-horizon-control { flex-wrap: wrap; }
+    /* 导出推到最右：左侧调参数、右侧执行动作，一行两端对齐 */
+    .expiry-export { flex-wrap: wrap; }
+    .expiry-day-head { flex-wrap: wrap; }
+    /* 每天一个分组、各自一张表：默认 auto 布局会按各表内容分别计算列宽，
+       导致 32 张表的列位置层层错开（宽屏下尤其明显）。这里改为 fixed 布局，
+       由首行 th 的百分比宽度统一决定列网格——所有分组表宽度相同，故列位置完全一致。
+       百分比按最窄场景（表宽 = min-width 860px）反算，保证任何宽度下内容不溢出。 */
+    .expiry-day-table { min-width: 640px; }
+    .expiry-cal-head { flex-wrap: wrap; }
+    .expiry-cal-cell { flex-wrap: wrap; }
+    .expiry-cal-cell.is-today .expiry-cal-daynum { flex-wrap: wrap; }
+    /* 格内改为「日期 + 最多 2 条到期项标题 + 「+N 项」」：
+       原来的右上角计数没有任何标签，读者无法判断是保险还是合同。 */
+    .expiry-cal-items { flex-wrap: wrap; }
+    .expiry-cal-item { white-space: normal; }
+    .expiry-more-days .btn { white-space: normal; }
+    /* 预警参数：季度级低频配置，默认收起。
+       展开面板与 <details> 平级，宽度占满整行，避免被 flex 行挤压成窄条。 */
+    .expiry-params { flex-wrap: wrap; }
+    .expiry-params-trigger { flex-wrap: wrap; }
+    .expiry-params-head { flex-wrap: wrap; }
+    .expiry-params-grid { grid-template-columns: 1fr; }
+    .expiry-params-grid label { white-space: normal; }
+    .expiry-params-grid label { flex-wrap: wrap; }
+    .expiry-params-foot { flex-wrap: wrap; }
+    .expiry-cal-legend span { flex-wrap: wrap; }
+    .expiry-day-filter { flex-wrap: wrap; }
+}
+
+    @media screen and (max-width: 640px) {
+        .expiry-day-table td, .expiry-day-table th { white-space: normal; }
+
+        /* 窄屏滚动提示：宽表在窄屏保留横向滚动，提示用户左右滑动。
+           必须留在媒体查询内——放到外层会在桌面端也冒出一条「左右滑动」。 */
+        .expiry-cal::after {
+            content: "← 左右滑动查看完整内容 →";
+            display: block;
+            padding: 0.5rem 0;
+            text-align: center;
+            font-size: var(--fs-xs);
+            color: var(--c-text-tertiary);
+        }
     }
 </style>
 {% endblock %}

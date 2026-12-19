@@ -351,5 +351,12 @@
     @media (max-width: 575px) {
         .ct-choice { width: 100%; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .ct-choice { flex-wrap: wrap; }
+    /* :has() 不可用时（老内核）退化为浏览器默认焦点环与复选框颜色，功能不受影响。 */
+    .ct-choice__text { white-space: normal; }
+}
 </style>
 {% endblock %}

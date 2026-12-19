@@ -104,7 +104,7 @@
         border: 1px solid var(--c-border) !important;
         color: var(--c-text-secondary) !important;
         padding: 0.75rem 1rem;
-        transition: all 0.2s ease;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
     }
     .list-group-item:hover {
         background: var(--c-surface-sunken) !important;
@@ -135,7 +135,7 @@
         font-weight: 400;
         font-size: 0.8rem;
         color: var(--c-text-secondary);
-        transition: all 0.2s ease;
+        transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
     }
     .tag-item:hover {
         background: var(--c-primary-subtle);
@@ -183,12 +183,12 @@
     .kb-side-report-link:hover { color: var(--c-primary); background: var(--c-surface-sunken); text-decoration: none; }
     .kb-side-report-link .kb-side-report-arrow { margin-left: auto; color: var(--c-text-tertiary); }
     .kb-side-actions { display: flex; gap: 0.35rem; }
-    .kb-side-btn { padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; border: 1px solid var(--c-border-strong); color: var(--c-text-secondary); background: var(--c-surface); text-decoration: none; display: inline-flex; align-items: center; gap: 3px; transition: all 0.2s ease; }
+    .kb-side-btn { padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; border: 1px solid var(--c-border-strong); color: var(--c-text-secondary); background: var(--c-surface); text-decoration: none; display: inline-flex; align-items: center; gap: 3px; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease; }
     .kb-side-btn .icon { width: 12px; height: 12px; }
     .kb-side-btn:hover { color: var(--c-primary); border-color: var(--c-primary); text-decoration: none; }
     .kb-side-btn-primary { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-surface); }
     .kb-side-btn-primary:hover { background: var(--c-primary-hover); border-color: var(--c-primary-hover); color: var(--c-surface); }
-    .kb-side-list-item { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 6px 10px; border-radius: 4px; color: var(--c-text-secondary); font-size: 0.85rem; text-decoration: none; transition: all 0.2s ease; position: relative; }
+    .kb-side-list-item { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 6px 10px; border-radius: 4px; color: var(--c-text-secondary); font-size: 0.85rem; text-decoration: none; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease; position: relative; }
     .kb-side-list-item:hover { background: var(--c-surface-sunken); color: var(--c-primary); text-decoration: none; }
     .kb-side-list-item.active { background: var(--c-primary-subtle); color: var(--c-primary); font-weight: 500; }
     .kb-side-list-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 55%; background: var(--c-primary); border-radius: 2px; }
@@ -218,11 +218,11 @@
     .kb-doc-title { font-size: 1.1rem; font-weight: 600; color: var(--c-text); margin: 0; }
     .kb-doc-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
     .kb-search-form { display: flex; gap: 0.4rem; }
-    .kb-search-input { border: 1px solid var(--c-border-strong); border-radius: 4px; padding: 5px 11px; font-size: 0.85rem; width: 200px; color: var(--c-text); background: var(--c-surface); outline: none; transition: all 0.2s ease; }
+    .kb-search-input { border: 1px solid var(--c-border-strong); border-radius: 4px; padding: 5px 11px; font-size: 0.85rem; width: 200px; color: var(--c-text); background: var(--c-surface); outline: none; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease; }
     .kb-search-input:focus { border-color: var(--c-primary); box-shadow: 0 0 0 2px var(--c-primary-ring); }
-    .kb-search-btn { border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text-secondary); border-radius: 4px; padding: 5px 12px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s ease; }
+    .kb-search-btn { border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text-secondary); border-radius: 4px; padding: 5px 12px; font-size: 0.85rem; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease; }
     .kb-search-btn:hover { color: var(--c-primary); border-color: var(--c-primary); }
-    .kb-btn-primary { background: var(--c-primary); color: var(--c-surface); border: 1px solid var(--c-primary); border-radius: 4px; padding: 6px 14px; font-size: 0.85rem; text-decoration: none; display: inline-block; transition: all 0.2s ease; }
+    .kb-btn-primary { background: var(--c-primary); color: var(--c-surface); border: 1px solid var(--c-primary); border-radius: 4px; padding: 6px 14px; font-size: 0.85rem; text-decoration: none; display: inline-block; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease; }
     .kb-btn-primary:hover { background: var(--c-primary-hover); border-color: var(--c-primary-hover); color: var(--c-surface); text-decoration: none; }
     /* 文档列表：宽屏双列卡片网格。原单列分隔行在 1500px 主区里每行拉满、
        右半长期空白；双列后每张卡约半宽，标题+摘要+标签密度饱满，
@@ -386,7 +386,7 @@
     }
 
     /* 表格行内小图标按钮 */
-    .kb-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 4px; border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text-secondary); font-size: 0.8rem; text-decoration: none; transition: all 0.2s ease; }
+    .kb-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 4px; border: 1px solid var(--c-border-strong); background: var(--c-surface); color: var(--c-text-secondary); font-size: 0.8rem; text-decoration: none; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease; }
     .kb-icon-btn:hover { color: var(--c-primary); border-color: var(--c-primary); text-decoration: none; }
     .kb-icon-btn.kb-icon-btn-danger:hover { color: var(--c-danger); border-color: var(--c-danger); background: var(--c-danger-bg); }
 
@@ -465,6 +465,60 @@
             box-shadow: none !important;
         }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 统计：单行四格 + 细分隔线（原 2×2 卡片太高，压缩后分类筛选能上浮） */
+    .kb-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) {
+    /* 知识库特有样式（继承 records/base.html 的 Ant Design 通用样式） */
+
+    /* ===== 知识库三列页面结构：左导航 / 中间阅读列 / 右侧筛选栏 =====
+       三条定稿约束（2026-11-05）：
+         1) 页面标题「知识库」+ 面包屑搬进中间阅读列，右栏才能与面包屑顶线齐平；
+         2) 右栏贴**窗口**右缘（不跟随 1440 限宽轨）并吸顶；
+         3) 中间文档列表限宽 1200，在「左导航—右栏」之间水平居中，
+            标题 / 面包屑 / 列表共用同一条左缘。
+
+       为什么不用全站 main 直属的 .page-header + .app-breadcrumb：
+       那套排序（标题 1 / 面包屑 2 / 内容 4）只决定纵向顺序；右侧栏是网格
+       第二列，它的纵向起点只能由同一列内的兄弟元素决定。三者放进同一列后，
+       「标题行占位」就是唯一基准，不必用负外边距去凑齐平线。 */
+    .knowledge-wrapper { flex-wrap: wrap; }
+    /* 页标题：与全站列表页 .page-header h1 同一套字阶（22px / 600 / 衬线）
+       和同一行高节奏（36 + 10）。右栏的齐平基准就由这两条决定。 */
+    .kb-page-head { flex-wrap: wrap; }
+    .tag-item { flex-wrap: wrap; }
+    /* 分区标题行：标题与行内操作（按钮）同一行，省一整行的高度 */
+    .kb-side-head { flex-wrap: wrap; }
+    /* 统计：单行四格 + 细分隔线（原 2×2 卡片太高，压缩后分类筛选能上浮） */
+    .kb-stats-grid { grid-template-columns: 1fr; }
+    /* 阅读报告入口：并入统计区底部的薄链接，不再单占一个分区 */
+    .kb-side-report-link { flex-wrap: wrap; }
+    .kb-side-actions { flex-wrap: wrap; }
+    .kb-side-btn { flex-wrap: wrap; }
+    .kb-side-list-item { flex-wrap: wrap; }
+    /* ===== 分类筛选树（系列文档：父子分类缩进 + caret 折叠） ===== */
+    .kb-cat-tree { flex-wrap: wrap; }
+    .kb-cat-row { flex-wrap: wrap; }
+    .kb-cat-caret { flex-wrap: wrap; }
+    .kb-cat-doc-title { white-space: normal; }
+    .kb-search-form { flex-wrap: wrap; }
+    .kb-search-input { width: 100%; max-width: 100%; }
+    /* 文档列表：宽屏双列卡片网格。原单列分隔行在 1500px 主区里每行拉满、
+       右半长期空白；双列后每张卡约半宽，标题+摘要+标签密度饱满，
+       ≤1366（笔记本/侧栏隐藏断点附近）回单列。 */
+    .kb-doc-list { grid-template-columns: 1fr; }
+    .kb-doc-item { flex-wrap: wrap; }
+    /* 统计横幅：四格数字条（文档/本周更新/分类/总浏览），数据复用侧栏口径 */
+    .kb-doc-stats { flex-wrap: wrap; }
+    .kb-doc-stat { flex-wrap: wrap; }
+    .kb-doc-item-head { flex-wrap: wrap; }
+    .kb-doc-item-date { white-space: normal; }
+    /* 表格行内小图标按钮 */
+    .kb-icon-btn { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

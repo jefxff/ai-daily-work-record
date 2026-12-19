@@ -178,6 +178,53 @@
         .pagination-info { flex-direction: column; align-items: flex-start; }
         .pagination-info .pag-controls { width: 100%; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 每个台账卡片各一张表：默认 auto 布局会按各表内容分别算列宽，多张卡片纵向
+       排在一起时列位置层层错开（宽屏下尤其明显）。改为 fixed 布局，由首行 th 的
+       百分比宽度统一决定列网格，所有卡片列位置完全一致；min-width 按各列文字
+       （日期、合同编号、金额、状态徽标、操作按钮）的实际需要反算，故任何宽度下
+       内容都不溢出，窄屏只是横向滚动。 */
+    .lg-table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    .lg-stat-label { white-space: normal; }
+    /* 搜索框收窄到 180px，给右侧按钮让出空间 */
+    .lg-toolbar .form-control { width: 100%; max-width: 100%; }
+    /* 全站统一的按钮规格：34px / 6px 圆角 / 不换行（原先被挤到「搜索档\n案」） */
+    .lg-toolbar .btn, .lg-toolbar .lg-actions .btn { white-space: normal; }
+    /* 全站统一的按钮规格：34px / 6px 圆角 / 不换行（原先被挤到「搜索档\n案」） */
+    .lg-toolbar .btn, .lg-toolbar .lg-actions .btn { flex-wrap: wrap; }
+    /* 每个台账卡片各一张表：默认 auto 布局会按各表内容分别算列宽，多张卡片纵向
+       排在一起时列位置层层错开（宽屏下尤其明显）。改为 fixed 布局，由首行 th 的
+       百分比宽度统一决定列网格，所有卡片列位置完全一致；min-width 按各列文字
+       （日期、合同编号、金额、状态徽标、操作按钮）的实际需要反算，故任何宽度下
+       内容都不溢出，窄屏只是横向滚动。 */
+    .lg-table { min-width: 640px; }
+    /* 操作 */
+    .lg-table th { white-space: normal; }
+    .lg-table td { white-space: normal; }
+    /* 台账排序弹窗行 */
+    .ls-row { flex-wrap: wrap; }
+    .ls-row .ls-name { white-space: normal; }
+}
+
+    /* 表单弹层：容器宽度上限 100%，避免内联 width:480px 在窄屏溢出 */
+    .form-modal { max-width: 100%; }
+    @media screen and (max-width: 640px) {
+        .form-modal { width: auto !important; max-width: 100%; }
+        .lg-table td, .lg-table th { white-space: normal; }
+            /* 窄屏滚动提示：宽表在窄屏保留横向滚动，提示用户左右滑动 */
+            .lg-table-wrap::after {
+                content: "← 左右滑动查看完整内容 →";
+                display: block;
+                padding: 0.5rem 0;
+                text-align: center;
+                font-size: var(--fs-xs);
+                color: var(--c-text-tertiary);
+            }
+    }
 </style>
 {% endblock %}
 
@@ -294,7 +341,7 @@
                 <a href="{% url 'archive:ledger_detail' item.ledger.pk %}" class="btn btn-sm btn-primary">查看全部 {{ item.total }} 条</a>
             </div>
         </div>
-        <div class="lg-table-wrap table-responsive">
+        <div class="lg-table-wrap table-responsive" data-wide-table="1">
             <table class="table-ledger table--cards lg-table">
                 <thead>
                     <tr>
@@ -398,7 +445,7 @@
                 <span data-col-settings-anchor data-col-settings-position="after"></span>
             </div>
         </div>
-        <div class="lg-table-wrap table-responsive">
+        <div class="lg-table-wrap table-responsive" data-wide-table="1">
             <table class="table-ledger table--cards lg-table">
                 <thead>
                     <tr>

@@ -117,6 +117,11 @@
             margin-top: 26px; padding-top: 24px; border-top: 1px dashed var(--line);
         }
     }
+
+    /* 说明：本页为独立打印/PDF 页面，不加载 static/css/tokens.css。
+       下方 :root 自建的 --ink/--line/--brand 等变量，取值与 tokens.css 中的
+       --c-text/--c-text-secondary/--c-text-tertiary/--c-border/--c-primary 等
+       保持一致；若后续本页接入 tokens.css，可整体删除 :root 调色板改用令牌。 */
 </style>
 </head>
 <body>

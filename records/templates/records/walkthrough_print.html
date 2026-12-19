@@ -10,7 +10,7 @@
     .skip-link, .sidebar-scrim, .mobile-menu-toggle { display: none !important; }
     .main-content { margin: 0 !important; padding: 0 !important; }
     #main { max-width: 900px; margin: 0 auto; padding: 22px 18px 44px; }
-    body { background: #fff !important; }
+    body { background: var(--c-surface) !important; }
     .cr-page { display: block; }
     .cr-print-head { text-align: center; margin: 0 0 16px; }
     .cr-print-head h1 {
@@ -20,20 +20,25 @@
         margin: 0 0 6px;
         letter-spacing: 2px;
     }
-    .cr-print-head .sub { font-size: 9.5pt; color: #555; }
+    .cr-print-head .sub { font-size: 9.5pt; color: var(--c-text-secondary); }
     .cr-sign {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 26px;
         margin-top: 22px;
         font-size: 9.5pt;
-        color: #333;
+        color: var(--c-text);
     }
-    .cr-sign div { border-top: 1px solid #999; padding-top: 6px; }
+    .cr-sign div { border-top: 1px solid var(--c-border); padding-top: 6px; }
     @media print {
         .cr-print-head { margin-bottom: 8mm; }
         .wt-sample { break-inside: avoid; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .cr-sign { grid-template-columns: 1fr; }
+}
 </style>
 {% endblock %}
 

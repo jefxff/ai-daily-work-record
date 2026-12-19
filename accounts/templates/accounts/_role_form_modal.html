@@ -128,4 +128,10 @@
     #formModalBody .ac-desc { color: var(--c-text-tertiary); font-size: 0.78rem; font-weight: 400; }
     #formModalBody .ac-help { color: var(--c-text-secondary); font-size: 0.76rem; margin-top: 2px; }
     #formModalBody .ac-modal-alert { background: var(--c-danger-bg); border: 1px solid var(--c-danger-line); color: var(--c-danger); border-radius: 6px; padding: 0.6rem 0.85rem; margin-bottom: 1rem; font-size: 0.85rem; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    #formModal.form-modal { width: 100%; max-width: 100%; }
+    #formModalBody .ac-check { flex-wrap: wrap; }
+}
 </style>

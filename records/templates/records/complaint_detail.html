@@ -222,5 +222,11 @@
         .case-advance-field .form-select { width: 100%; }
         .case-advance .btn-primary { justify-self: start; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .case-advance-field { flex-wrap: wrap; }
+    .case-advance-field .form-select { width: 100%; max-width: 100%; }
+}
 </style>
 {% endblock %}

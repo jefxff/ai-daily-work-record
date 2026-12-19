@@ -26,7 +26,7 @@
   --c-primary-hover:    #1890ff;
   --c-primary-active:   #0050b3;
   --c-primary-subtle:   #e6f7ff;   /* 选中行/悬停底 */
-  --c-primary-ring:     rgba(9, 109, 217, 0.24);
+  --c-primary-ring:     rgba(9, 109, 217, 0.85);   /* 焦点圈：对白底 3.9:1，满足 WCAG 1.4.11（原 0.24 仅 1.31:1，不合格） */
   --c-link-underline:   rgba(9, 109, 217, 0.40);   /* 链接下划线的默认色 */
 
   /* 强调色：全站唯一，只表示"到期 / 待处理"这一种业务语义 */
@@ -37,7 +37,6 @@
   /* ---------- 色彩：表面层 ---------- */
   --c-bg:               #f0f2f5;   /* 页面底：与现有取值一致，不改观感 */
   --c-surface:          #ffffff;   /* 卡片、表格 */
-  --c-surface-raised:   #ffffff;
   --c-surface-sunken:   #f7f8fa;   /* 表头、禁用底 */
   --c-surface-inverse:  #12161c;   /* 反色块（如深色提示条），不用于侧边栏 */
 
@@ -47,11 +46,19 @@
   --c-text-tertiary:    #626a77;   /* 4.86:1 on #f0f2f5 —— 12px 说明文字也满足正文对比 */
   --c-text-disabled:    #a0a6b0;
   --c-text-inverse:     #f4f6f9;
-  --c-text-inverse-dim: #9aa3b2;   /* 反色块上的次级文字 */
   /* 主色实心块上的文字。浅色主题主色深、配白字；深色主题主色是亮蓝，
      白字只有 1.9:1，必须反过来配深字。凡是「background: 主色」的地方都用它，
      不要再用 --c-surface 凑数（那个值在深色主题下是深色面板色，语义不对）。 */
   --c-on-primary:       #ffffff;
+  /* 其它实心状态块上的前景色：与对应实心底色一一配套，禁止再用 --c-surface 顶替
+     （深色主题下 --c-surface 是深面板色，配在亮色实心块上必然对比度不足）。 */
+  --c-on-danger:        #ffffff;   /* 底 --c-danger #cf1322 → 4.6:1 */
+  --c-on-success:       #ffffff;   /* 底 --c-success #237804 → 5.0:1 */
+  --c-on-warning:       #ffffff;   /* 底 --c-warning #b45309 → 4.7:1 */
+  --c-on-accent:        #ffffff;   /* 底 --c-accent #b45309 → 4.7:1 */
+  --c-on-neutral:       #ffffff;   /* 底 --c-neutral #5c6370 → 5.9:1 */
+  /* 遮罩层（弹窗/抽屉背后的压暗层），组件层禁止再写字面 rgba */
+  --c-scrim:            rgba(18, 22, 28, 0.45);
 
   /* ---------- 色彩：界线层 ---------- */
   --c-border:           #e4e7ec;   /* 装饰性分隔线（表格行、卡片边） */
@@ -61,13 +68,11 @@
 
   /* ---------- 色彩：侧边栏（白色，与现有观感一致） ---------- */
   /* 侧边栏不走反色。白色侧栏 + 白色顶栏 + 浅灰页面底，靠"白色面板浮在灰底上"
-     形成层次，不靠深色块。分隔只需要一条 1.24:1 的细线。 */
-  --c-sidebar-bg:      #ffffff;
-  --c-sidebar-border:  #dfe3e8;
-  --c-sidebar-text:    #3a4250;   /* 导航项：8.69:1 on #fff */
-  --c-sidebar-dim:     #5c6370;   /* 分组标题：6.05:1 */
-  --c-sidebar-hover:   #f4f5f7;
-  --c-sidebar-active:  #e6f7ff;   /* 选中底：主色淡底 */
+     形成层次，不靠深色块。分隔只需要一条 1.24:1 的细线。
+     侧栏底色/文字/分隔线与全站表面、文字、界线令牌同值，组件层直接用
+     --c-surface / --c-text-secondary / --c-border，这里只保留侧栏专属的
+     选中竖条色（原 --c-sidebar-bg/text/dim/hover/active/border 六枚全项目
+     零引用，已在本次令牌收敛中删除）。 */
   --c-sidebar-bar:     #096dd9;   /* 选中左侧 3px 竖条（沿用现有 ::before 写法） */
 
   /* ---------- 色彩：状态（深字浅底） ---------- */
@@ -119,7 +124,6 @@
   --sp-7:  32px;
   --sp-8:  40px;
   --sp-9:  56px;
-  --sp-10: 72px;
 
   /* ---------- 圆角 ---------- */
   --r-xs: 3px;    /* 徽章 */
@@ -131,25 +135,28 @@
   /* ---------- 阴影（三级高度，带环境色而非纯黑） ---------- */
   --sh-1: 0 1px 2px rgba(18, 22, 28, 0.05);
   --sh-2: 0 4px 12px rgba(18, 22, 28, 0.08);
-  --sh-3: 0 16px 40px rgba(18, 22, 28, 0.14);
   /* 语义别名：卡片常态 / 浮层（模板中历史写法 0 2px 8px、0 6px 16px 的等价令牌） */
   --sh-card: 0 2px 8px rgba(18, 22, 28, 0.08);
   --sh-pop: 0 6px 16px rgba(18, 22, 28, 0.10);
   --sh-focus: 0 0 0 3px var(--c-primary-ring);
 
   /* ---------- 布局尺度 ---------- */
-  --w-sidebar:      248px;
-  --w-sidebar-mini: 64px;
+  /* 侧栏宽度：与 app.css 中 .sidebar / .main-content 的 250px 保持同源 */
+  --w-sidebar:      250px;
   --h-topbar:       56px;
   --w-prose:        68ch;     /* 长文最大行宽 */
+  /* 单元格截断上限：全站唯一口径。
+     用 em（相对单元格字号）而非 px：窄表 12px / 主表 13px / 大屏 14px
+     时截断宽度随之缩放，同一张表内所有列的截断边界始终一致。
+     components.css 的 .table-sticky 单元格与 main.css 的 .col-truncate
+     都引用本令牌，避免两套宽度（22em 与 250px）打架。 */
+  --cell-truncate-max: 22em;
 
   /* ---------- 动效 ---------- */
   --dur-fast:  140ms;   /* 悬停、按压 */
   --dur-base:  240ms;   /* 常规过渡 */
   --dur-slow:  420ms;   /* 面板、抽屉 */
   --ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in:   cubic-bezier(0.7, 0, 0.84, 0);
-  --ease-io:   cubic-bezier(0.65, 0, 0.35, 1);
 
   /* ---------- 层级（集中管理，避免 9999 到处飞） ---------- */
   --z-base:        1;    /* 局部堆叠：装饰层、图标层 */
@@ -177,7 +184,7 @@
   --c-primary-hover:    #91caff;
   --c-primary-active:   #4096ff;
   --c-primary-subtle:   #11284a;
-  --c-primary-ring:     rgba(105, 177, 255, 0.32);
+  --c-primary-ring:     rgba(105, 177, 255, 0.85);   /* 深色主题焦点圈：对 #161b23 约 5.7:1 */
   --c-link-underline:   rgba(105, 177, 255, 0.42);
 
   --c-accent:           #e8a33d;
@@ -195,20 +202,19 @@
   --c-text-tertiary:    #8d97a6;
   --c-text-disabled:    #5d6673;
   --c-text-inverse:     #e8ecf2;
-  --c-text-inverse-dim: #8d97a6;
   --c-on-primary:       #0d1117;
+  --c-on-danger:        #0d1117;   /* 深色主题危险色是亮红，必须配深字 */
+  --c-on-success:       #0d1117;
+  --c-on-warning:       #0d1117;
+  --c-on-accent:        #0d1117;
+  --c-on-neutral:       #0d1117;
+  --c-scrim:            rgba(0, 0, 0, 0.55);
 
   --c-border:           #2a323d;
   --c-border-strong:    #6b7686;
   --c-border-hover:     #8b95a5;
   --c-divider:          #232a34;
 
-  --c-sidebar-bg:      #161b23;
-  --c-sidebar-border:  #2a323d;
-  --c-sidebar-text:    #c8cfd9;
-  --c-sidebar-dim:     #8d97a6;
-  --c-sidebar-hover:   #1e252f;
-  --c-sidebar-active:  #232c38;
   --c-sidebar-bar:     #69b1ff;
 
   --c-danger:           #ff7875;   --c-danger-bg:   #2c1618;  --c-danger-line:  #5c2b2c;
@@ -221,7 +227,6 @@
 
   --sh-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --sh-2: 0 4px 14px rgba(0, 0, 0, 0.5);
-  --sh-3: 0 18px 44px rgba(0, 0, 0, 0.6);
   --sh-card: 0 2px 10px rgba(0, 0, 0, 0.5);
   --sh-pop: 0 8px 24px rgba(0, 0, 0, 0.6);
 }

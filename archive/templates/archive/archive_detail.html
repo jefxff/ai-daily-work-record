@@ -11,7 +11,7 @@
 
     /* === 信息卡片网格：紧凑双列键值对 === */
     .arc-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-    .arc-info-item { display: flex; align-items: baseline; padding: 0.5rem 0.75rem; background: var(--c-surface-sunken); border-radius: 6px; border: 1px solid var(--c-bg); transition: all 0.15s; }
+    .arc-info-item { display: flex; align-items: baseline; padding: 0.5rem 0.75rem; background: var(--c-surface-sunken); border-radius: 6px; border: 1px solid var(--c-bg); transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s; }
     .arc-info-item:hover { background: var(--c-surface-sunken); border-color: var(--c-border); }
     .arc-info-item.full { grid-column: 1 / -1; }
     .arc-info-label { font-size: 0.78rem; color: var(--c-text-secondary); font-weight: 500; min-width: 64px; max-width: 90px; white-space: nowrap; flex-shrink: 0; }
@@ -69,6 +69,23 @@
         .arc-attachment-row > .d-flex .btn,
         .arc-attachment-row > .d-flex form > .btn { flex: 1 1 0; min-width: max-content; white-space: nowrap; justify-content: center; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .arc-info-item { flex-wrap: wrap; }
+    .arc-info-label { white-space: normal; }
+    /* 高亮状态徽章 */
+    .arc-status-badge { flex-wrap: wrap; }
+    .arc-qrcode-box img { width: 100%; max-width: 100%; }
+    .arc-upload-btn { white-space: normal; }
+    /* 附件行：缩略图 + 信息 + 操作 */
+    .arc-attachment-row { flex-wrap: wrap; }
+    .arc-att-thumb { flex-wrap: wrap; }
+    /* 右列快速摘要卡片 */
+    .arc-quick-stats { flex-wrap: wrap; }
+    /* 响应式：窄屏单列 */
+    @media (max-width: 640px) { white-space: normal; }
+}
 </style>
 {% endblock %}
 

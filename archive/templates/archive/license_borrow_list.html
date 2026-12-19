@@ -12,6 +12,11 @@
     .lic-table tr:hover { background: var(--c-surface-sunken); }
     .lic-table .text-left { text-align: left; }
     .lic-empty { text-align: center; padding: 3rem 1rem; color: var(--c-text-secondary); }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .lic-table th { white-space: normal; }
+}
 </style>
 {% endblock %}
 

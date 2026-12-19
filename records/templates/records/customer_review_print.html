@@ -12,7 +12,7 @@
     .skip-link, .sidebar-scrim, .mobile-menu-toggle { display: none !important; }
     .main-content { margin: 0 !important; padding: 0 !important; }
     #main { max-width: 860px; margin: 0 auto; padding: 24px 20px 48px; }
-    body { background: #fff !important; }
+    body { background: var(--c-surface) !important; }
     .cr-page { display: block; }
     .cr-card { box-shadow: none; }
     .cr-print-head { text-align: center; margin: 0 0 18px; }
@@ -23,22 +23,27 @@
         margin: 0 0 6px;
         letter-spacing: 2px;
     }
-    .cr-print-head .sub { font-size: 9.5pt; color: #555; }
+    .cr-print-head .sub { font-size: 9.5pt; color: var(--c-text-secondary); }
     .cr-sign {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 28px;
         margin-top: 26px;
         font-size: 9.5pt;
-        color: #333;
+        color: var(--c-text);
     }
-    .cr-sign div { border-top: 1px solid #999; padding-top: 6px; }
-    .cr-print-note { margin-top: 14px; font-size: 8.5pt; color: #777; line-height: 1.7; }
+    .cr-sign div { border-top: 1px solid var(--c-border); padding-top: 6px; }
+    .cr-print-note { margin-top: 14px; font-size: 8.5pt; color: var(--c-text-secondary); line-height: 1.7; }
     @media print {
         .cr-print-head { margin-bottom: 10mm; }
         .cr-sign { margin-top: 14mm; }
         .rv-detail[open] > summary { display: none; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .cr-sign { grid-template-columns: 1fr; }
+}
 </style>
 {% endblock %}
 

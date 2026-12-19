@@ -83,4 +83,10 @@
     #formModalBody .ac-error { color: var(--c-danger); font-size: 0.78rem; margin-top: 2px; }
     #formModalBody .ac-hint-block { font-size: 0.85rem; color: var(--c-text-secondary); background: var(--c-surface-sunken); border-radius: 4px; padding: 0.5rem 0.75rem; margin-bottom: 0.9rem; }
     #formModalBody .ac-modal-alert { background: var(--c-danger-bg); border: 1px solid var(--c-danger-line); color: var(--c-danger); border-radius: 6px; padding: 0.6rem 0.85rem; margin-bottom: 1rem; font-size: 0.85rem; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    #formModalBody .ac-roles { flex-wrap: wrap; }
+    #formModalBody .ac-check { flex-wrap: wrap; }
+}
 </style>

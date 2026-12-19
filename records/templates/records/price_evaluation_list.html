@@ -183,6 +183,39 @@
     .supplier-price { align-self: stretch; overflow: hidden; max-width: 100%; font-size: 13px; font-weight: 600; color: var(--c-text); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
     /* 操作列三个按钮并列：给足 130px 并保持不换行 */
     .table td.col-actions { white-space: nowrap; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    /* 序号（表头 2 字 + 内边距） */
+    .table th:nth-child(2) { width: 100%; max-width: 100%; }
+    /* 项目分类（超出省略，悬停看全称） */
+    .table th:nth-child(3) { width: 100%; max-width: 100%; }
+    /* 提出人 */
+    /* 第 5 列「核价内容」不设宽度：吸收全部剩余空间 */
+    .table th:nth-child(6) { width: 100%; max-width: 100%; }
+    /* 供应商1报价（表头 6 字 + 金额 ¥101,760.00） */
+    .table th:nth-child(7) { width: 100%; max-width: 100%; }
+    /* 供应商2报价 */
+    .table th:nth-child(8) { width: 100%; max-width: 100%; }
+    /* 供应商3报价 */
+    .table th:nth-child(9) { width: 100%; max-width: 100%; }
+    /* 内控审核供应商（表头 7 字 91px） */
+    .table th:nth-child(10) { width: 100%; max-width: 100%; }
+    /* 内控审核价（表头 5 字 + 排序箭头） */
+    .table th:nth-child(11) { width: 100%; max-width: 100%; }
+    /* 核减金额（金额 78px + 内边距） */
+    .table th:nth-child(12) { width: 100%; max-width: 100%; }
+    /* 文本列统一单行省略 + 悬停看全文，避免长短不一时列宽参差或文字压到下一列 */
+    .table td:nth-child(2), .table td:nth-child(3), .table td:nth-child(4) { white-space: normal; }
+    .table td:nth-child(10), .table td:nth-child(11) { white-space: normal; }
+    /* 供应商组：名称与报价同列右对齐（表头/名称/金额一条右边缘，不再左右错位） */
+    .supplier-cell { flex-wrap: wrap; }
+    .supplier-name { white-space: normal; }
+    /* 金额超列宽时按…截断，不能溢出到旁边的供应商列（溢出会让整列看起来错位） */
+    .supplier-price { white-space: normal; }
+    /* 操作列三个按钮并列：给足 130px 并保持不换行 */
+    .table td.col-actions { white-space: normal; }
+}
 </style>
 {% endblock %}
 

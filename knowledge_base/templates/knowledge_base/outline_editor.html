@@ -23,7 +23,7 @@
         border: 1px solid var(--c-border-strong); background: var(--c-surface);
         color: var(--c-text-secondary); border-radius: var(--r-sm);
         padding: 5px 12px; font-size: var(--fs-sm); cursor: pointer;
-        transition: all var(--dur-fast) var(--ease-out); text-decoration: none;
+        transition: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); text-decoration: none;
     }
     .kb-ed-btn:hover { color: var(--c-primary); border-color: var(--c-primary); text-decoration: none; }
     .kb-ed-btn:focus-visible { outline: none; box-shadow: var(--sh-focus); }
@@ -131,6 +131,24 @@
         .kb-ed-status { margin-left: 0; flex-basis: 100%; }
         .kb-ed-row { padding-right: var(--sp-2); }
         .kb-ed-surface { min-height: 50vh; }
+    }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .kb-ed-title { white-space: normal; }
+    .kb-ed-btn { flex-wrap: wrap; }
+    .kb-ed-status { flex-wrap: wrap; }
+    .kb-ed-banner.is-open { flex-wrap: wrap; }
+    .kb-ed-row { flex-wrap: wrap; }
+    .kb-ed-fold { flex-wrap: wrap; }
+    .kb-ed-due { white-space: normal; }
+}
+
+    /* 焦点可见性：编辑区去掉默认描边后，用 :focus-visible 补回键盘焦点圈 */
+    .kb-ed-text:focus-visible {
+        outline: 2px solid var(--c-primary);
+        outline-offset: 2px;
+        border-radius: var(--r-xs);
     }
 </style>
 {% endblock %}

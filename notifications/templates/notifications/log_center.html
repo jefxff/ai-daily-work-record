@@ -154,6 +154,7 @@
     </div>
 
     <div class="table-container">
+        <div class="table-responsive" data-wide-table="1">
         <table class="table--cards table table-sticky log-table">
             <thead>
                 <tr>
@@ -184,6 +185,7 @@
             </tbody>
         </table>
         {% include 'records/_pagination.html' with page_obj=logs %}
+        </div>
     </div>
 {% endblock %}
 
@@ -396,6 +398,38 @@
         .log-msg-cell { text-align: left; }
         .log-msg-preview { max-width: none; }
         .log-levelrow-hint { margin-left: 0; }
+    }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    .log-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .log-table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    .log-cards { grid-template-columns: 1fr; }
+    .log-card-label { white-space: normal; }
+    .log-levelchip { flex-wrap: wrap; }
+    .log-rank li { flex-wrap: wrap; }
+    .log-rank-name { white-space: normal; }
+    .log-table { min-width: 640px; }
+    .log-time { white-space: normal; }
+    .log-msg-preview { white-space: normal; }
+    .filter-actions { flex-wrap: wrap; }
+}
+
+    /* 纳管文件表没有独立包裹层，由面板承担横向滚动 */
+    .log-panel { overflow-x: auto; }
+    @media screen and (max-width: 640px) {
+        .log-table td, .log-table th { white-space: normal; }
+            /* 窄屏滚动提示：宽表在窄屏保留横向滚动，提示用户左右滑动 */
+            .table-container::after {
+                content: "← 左右滑动查看完整内容 →";
+                display: block;
+                padding: 0.5rem 0;
+                text-align: center;
+                font-size: var(--fs-xs);
+                color: var(--c-text-tertiary);
+            }
     }
 </style>
 {% endblock %}

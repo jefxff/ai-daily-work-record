@@ -203,6 +203,16 @@
     .table--fixed th:nth-child(11) { width: 5%; }
     .table--fixed th:nth-child(12) { width: 13%; }
     .table td { font-variant-numeric: tabular-nums; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 列预算（合计 100%）：固定布局；原告 / 被告 / 案号为长串，单行省略；详细进度两行截断。 */
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 列预算（合计 100%）：固定布局；原告 / 被告 / 案号为长串，单行省略；详细进度两行截断。 */
+    .table { min-width: 640px; }
+}
 </style>
 {% endblock %}
 

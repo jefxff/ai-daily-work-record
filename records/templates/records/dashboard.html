@@ -1038,7 +1038,29 @@
     @media (max-width: 768px) {
         .chart-canvas { height: 200px; }
     }
-    </style>
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    .overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) {
+    .overview-header { flex-wrap: wrap; }
+    .overview-meta { flex-wrap: wrap; }
+    .overview-stats { grid-template-columns: 1fr; }
+    .pending-header { flex-wrap: wrap; }
+    .pending-title { flex-wrap: wrap; }
+    /* 聚合 chips：只读统计，点击行为统一交给「前往待办工作台」 */
+    .pending-agg { white-space: normal; }
+    /* 聚合 chips：只读统计，点击行为统一交给「前往待办工作台」 */
+    .pending-agg { flex-wrap: wrap; }
+    .pending-footer { flex-wrap: wrap; }
+    .module-header { flex-wrap: wrap; }
+    .module-icon { flex-wrap: wrap; }
+    .module-sub-stats { flex-wrap: wrap; }
+    /* 查看更多按钮 */
+    .module-footer { flex-wrap: wrap; }
+}
+</style>
 {% endblock %}
 
 {% block extra_js %}

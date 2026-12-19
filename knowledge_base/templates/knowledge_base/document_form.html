@@ -83,5 +83,10 @@
     .kb-vis-option:has(input:checked) { border-color: var(--c-primary); background: var(--c-primary-subtle); color: var(--c-primary); font-weight: 500; }
     .kb-vis-option input { accent-color: var(--c-primary); margin: 0; }
     .kb-vis-hint { font-size: 0.78rem; color: var(--c-text-tertiary); margin: 0.35rem 0 0; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .kb-vis-option { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}

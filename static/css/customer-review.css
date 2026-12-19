@@ -166,11 +166,21 @@
   font-size: 0.75rem;
   cursor: pointer;
 }
-.cr-fill-btn:hover { background: #d6ecff; }
+/* hover 底色原为硬编码 #d6ecff，已改用 --c-primary-subtle；
+   为了不丢失悬停反馈，hover 时另外加深描边与文字色。 */
+.cr-fill-btn:hover {
+  background: var(--c-primary-subtle);
+  border-color: var(--c-primary-hover);
+  color: var(--c-primary-hover);
+}
 .cr-fill-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
 
 /* ---------- 4. 评分表 ---------- */
-.rv-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+/* 评分表：table-layout:fixed 下三列定死 148+62+205=415px，
+   容器再窄也会被挤破，因此给表格一个最小宽度，由外层容器横向滚动承载。 */
+.rv-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 415px; }
+/* 表格的滚动容器（表单/详情页的 flush 卡片体）：只在此处横向滚动 */
+.cr-card__body--flush { overflow-x: auto; }
 .rv-table th {
   background: var(--c-surface-sunken);
   font-size: 0.75rem;
@@ -405,7 +415,9 @@
   font-size: 0.72rem;
   color: var(--c-danger);
 }
-.au-verdict { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+/* position:relative：隐藏的原生单选框是绝对定位，必须相对本控件定位，
+   否则会相对页面定位，键盘聚焦/点击位置错乱。 */
+.au-verdict { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; position: relative; }
 .au-verdict input { position: absolute; opacity: 0; pointer-events: none; }
 .au-verdict label {
   border: 1px solid var(--c-border-strong);
@@ -415,15 +427,15 @@
   padding: 5px 14px;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: all 0.12s;
+  transition: background-color 0.12s, border-color 0.12s, color 0.12s, box-shadow 0.12s;
   user-select: none;
 }
 .au-verdict label:hover { border-color: var(--c-primary); color: var(--c-primary); }
 .au-verdict input:focus-visible + label { box-shadow: 0 0 0 3px var(--c-primary-ring); }
-.au-verdict input[value="符合"]:checked + label { background: var(--c-success); border-color: var(--c-success); color: #fff; }
-.au-verdict input[value="待整改"]:checked + label { background: var(--c-warning); border-color: var(--c-warning); color: #fff; }
-.au-verdict input[value="不符合"]:checked + label { background: var(--c-danger); border-color: var(--c-danger); color: #fff; }
-.au-verdict input[value="不适用"]:checked + label { background: var(--c-neutral); border-color: var(--c-neutral); color: #fff; }
+.au-verdict input[value="符合"]:checked + label { background: var(--c-success); border-color: var(--c-success); color: var(--c-on-success); }
+.au-verdict input[value="待整改"]:checked + label { background: var(--c-warning); border-color: var(--c-warning); color: var(--c-on-warning); }
+.au-verdict input[value="不符合"]:checked + label { background: var(--c-danger); border-color: var(--c-danger); color: var(--c-on-danger); }
+.au-verdict input[value="不适用"]:checked + label { background: var(--c-neutral); border-color: var(--c-neutral); color: var(--c-on-neutral); }
 
 .au-detail { margin-top: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 .au-detail > div { background: var(--c-surface-sunken); border: 1px solid var(--c-border); border-radius: 5px; padding: 8px 10px; }
@@ -454,7 +466,7 @@
   flex: none;
   border-radius: 50%;
   background: var(--c-primary);
-  color: #fff;
+  color: var(--c-on-primary);
   font-size: 0.76rem;
   font-weight: 600;
   display: flex;
@@ -462,7 +474,9 @@
   justify-content: center;
 }
 .wt-sample__meta { display: flex; gap: var(--sp-2); flex-wrap: wrap; flex: 1; min-width: 0; }
-.wt-sample__meta .form-control { height: 30px; font-size: 0.78rem; }
+/* min-width:0：定宽输入框在 flex 容器里默认 min-width:auto，
+   窄容器下不会收缩，会把 .wt-sample__meta 撑出视口。 */
+.wt-sample__meta .form-control { height: 30px; font-size: 0.78rem; min-width: 0; }
 .wt-sample__meta .f-no { width: 180px; }
 .wt-sample__meta .f-date { width: 140px; }
 .wt-sample__meta .f-amount { width: 120px; }
@@ -501,7 +515,7 @@
 /* 侧栏账期汇总 */
 .wt-termsum { margin-top: var(--sp-3); border-top: 1px solid var(--c-border); padding-top: var(--sp-2); }
 .wt-termsum__head { font-size: 0.74rem; color: var(--c-text-tertiary); margin-bottom: 6px; }
-.wt-termsum__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px var(--sp-2); }
+.wt-termsum__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px var(--sp-2); }
 .wt-termsum__grid > div { display: flex; flex-direction: column; gap: 1px; }
 .wt-termsum__grid span { font-size: 0.7rem; color: var(--c-text-tertiary); }
 .wt-termsum__grid b { font-size: 0.92rem; font-variant-numeric: tabular-nums; color: var(--c-text); }
@@ -521,6 +535,8 @@
 }
 .wt-termsum__grid--wide b { font-size: 1.02rem; }
 
+/* 账期核对宽表：min-width:780px 超出窄容器，外层 .u-table-wrap 负责横向滚动 */
+.u-table-wrap { overflow-x: auto; }
 .wt-terms-table { min-width: 780px; }
 .wt-terms-table th:nth-child(1) { width: 6%; }
 .wt-terms-table th:nth-child(2) { width: 22%; }
@@ -600,7 +616,8 @@
   padding: 0 3px;
 }
 .wt-step__right { display: flex; flex-direction: column; gap: 5px; }
-.wt-seg { display: flex; border: 1px solid var(--c-border-strong); border-radius: 6px; overflow: hidden; }
+/* position:relative：隐藏的原生单选框是绝对定位，必须相对本控件定位。 */
+.wt-seg { display: flex; border: 1px solid var(--c-border-strong); border-radius: 6px; overflow: hidden; position: relative; }
 .wt-seg input { position: absolute; opacity: 0; pointer-events: none; }
 .wt-seg label {
   flex: 1;
@@ -611,17 +628,17 @@
   color: var(--c-text-secondary);
   border-right: 1px solid var(--c-border);
   background: var(--c-surface);
-  transition: all 0.1s;
+  transition: background-color 0.1s, color 0.1s, box-shadow 0.1s;
   user-select: none;
   white-space: nowrap;
 }
 .wt-seg label:last-child { border-right: 0; }
 .wt-seg label:hover { background: var(--c-primary-subtle); }
 .wt-seg input:focus-visible + label { box-shadow: inset 0 0 0 2px var(--c-primary-ring); }
-.wt-seg input[value="执行"]:checked + label { background: var(--c-success); color: #fff; }
-.wt-seg input[value="部分执行"]:checked + label { background: var(--c-warning); color: #fff; }
-.wt-seg input[value="未执行"]:checked + label { background: var(--c-danger); color: #fff; }
-.wt-seg input[value="不适用"]:checked + label { background: var(--c-neutral); color: #fff; }
+.wt-seg input[value="执行"]:checked + label { background: var(--c-success); color: var(--c-on-success); }
+.wt-seg input[value="部分执行"]:checked + label { background: var(--c-warning); color: var(--c-on-warning); }
+.wt-seg input[value="未执行"]:checked + label { background: var(--c-danger); color: var(--c-on-danger); }
+.wt-seg input[value="不适用"]:checked + label { background: var(--c-neutral); color: var(--c-on-neutral); }
 .wt-step__row { display: flex; gap: 5px; }
 .wt-step__row .form-control,
 .wt-step__row .form-select { height: 30px; font-size: 0.74rem; padding: 0 6px; }
@@ -642,7 +659,7 @@
 .wt-stats { display: flex; flex-direction: column; gap: 6px; }
 .wt-stat {
   display: grid;
-  grid-template-columns: 1fr 54px;
+  grid-template-columns: minmax(0, 1fr) 54px;
   gap: 6px;
   align-items: center;
   font-size: 0.74rem;
@@ -691,6 +708,35 @@
   .cr-print-title { font-family: var(--font-display); font-size: 15pt; text-align: center; margin: 0 0 8mm; }
   .cr-print-foot { margin-top: 8mm; display: flex; justify-content: space-between; font-size: 9pt; }
   body { background: #fff !important; }
+
+  /* 宽表（评分表 415px、账期核对表 780px）在 A4 portrait 下会被压成窄条：
+     这两张表单独走横向页，其余内容仍是纵向。 */
+  .rv-table,
+  .wt-terms-table { page: landscape; }
+  .u-table-wrap { overflow-x: visible; }
+
+  /* 表格底色、状态块底色在纸上必须保留 */
+  .rv-table, .rv-table th, .rv-table td,
+  .wt-terms-table, .wt-terms-table th, .wt-terms-table td,
+  .au-verdict label, .wt-seg label,
+  .wt-tag, .au-tag, .wt-terms__delta {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* 降低动效偏好：动画/过渡时长归零，滚动行为恢复为自动。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ---------- 10. 响应式 ---------- */
@@ -714,7 +760,9 @@
   .wt-termsum__grid--wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-@media (max-width: 640px) {
+/* screen 前缀：这一档是「窄屏把评分表卡片化」，打印时不应命中，
+   否则打印出来的评分表会被打散成一张张卡片。 */
+@media screen and (max-width: 640px) {
   .cr-meta, .cr-kv, .cr-fin__row { grid-template-columns: minmax(0, 1fr); }
   .cr-field--span2, .cr-field--span3 { grid-column: span 1; }
   .rv-table, .rv-table tbody, .rv-table tr, .rv-table td { display: block; width: 100%; }
@@ -764,7 +812,7 @@
   position: absolute;
   right: 0;
   top: calc(100% + 5px);
-  z-index: 60;
+  z-index: var(--z-modal);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: 8px;
@@ -835,7 +883,6 @@
   font-size: 0.68rem;
   line-height: 1.45;
   color: var(--c-text-tertiary);
-  min-height: 0;
 }
 .rv-score__desc:empty { display: none; }
 
@@ -850,8 +897,10 @@
   margin-bottom: var(--sp-3);
   font-size: 0.82rem;
   color: var(--c-text-secondary);
-  background: var(--c-surface-2, var(--c-surface));
-  border: 1px dashed var(--c-border-strong, var(--c-border));
+  /* 原为 var(--c-surface-2, var(--c-surface))：--c-surface-2 在 tokens.css 中并不存在，
+     嵌套 fallback 会掩盖真正的令牌缺失。这里改用确实存在的 --c-surface-sunken。 */
+  background: var(--c-surface-sunken);
+  border: 1px dashed var(--c-border-strong);
   border-radius: 8px;
 }
 .cr-sourcebar b { color: var(--c-text); }

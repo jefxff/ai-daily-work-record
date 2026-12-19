@@ -221,6 +221,21 @@
         text-overflow: ellipsis;
         white-space: nowrap;
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 列预算（合计 100%）：固定布局，列宽只由表头决定，长文本列两行截断。
+       最小宽度 1080px —— 低于此值仍允许横向滚动。 */
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 列预算（合计 100%）：固定布局，列宽只由表头决定，长文本列两行截断。
+       最小宽度 1080px —— 低于此值仍允许横向滚动。 */
+    .table { min-width: 640px; }
+    /* 考核期区间是次要信息（完整区间与考核内容都在 title 里），固定布局下压成一行省略，
+       避免「2026/09-2027/02」折成三行把行高撑到 108px。 */
+    .assessment-range { white-space: normal; }
+}
 </style>
 {% endblock %}
 

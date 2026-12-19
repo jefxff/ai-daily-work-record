@@ -40,6 +40,14 @@
     .pill.read { background: var(--c-success-bg); color: var(--c-success); }
     .pill.unread { background: var(--c-warning-bg); color: var(--c-warning); }
     /* 空态样式统一在 components.css 第 11 节，这里不再覆盖 */
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .revoke-head { flex-wrap: wrap; }
+    .revoke-icon { flex-wrap: wrap; }
+    .revoke-scope { white-space: normal; }
+    details.member-panel summary { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

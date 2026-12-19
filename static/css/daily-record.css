@@ -565,7 +565,9 @@
 .dr-readonly {
     display: flex;
     align-items: center;
-    min-height: 38px;
+    /* 与 .dr-form input.form-control / .dr-form .dr-readonly 的 40px 同高：
+       原先这里写 38px，同一行三种控件高度不齐（38/40 混用），统一到 40px。 */
+    min-height: 40px;
     padding: 0 12px;
     border: 1px solid var(--c-border);
     border-radius: var(--r-sm);
@@ -595,7 +597,8 @@
 
 .dr-form input[type="date"].form-control {
     padding-right: 8px;
-    line-height: 38px;
+    /* 与同组控件统一 40px 行高（原为 38px） */
+    line-height: 40px;
 }
 
 .dr-form input[type="date"].form-control::-webkit-calendar-picker-indicator {
@@ -626,18 +629,22 @@
 }
 
 /* 3.3 状态药丸：三个等宽，选中态只改描边与底，不再叠 3px 外发光
-   （原版选中态 box-shadow 0 0 0 3px 会让相邻药丸看起来粘连） */
-.dr-status-group { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+   （原版选中态 box-shadow 0 0 0 3px 会让相邻药丸看起来粘连）
+   四态（未完成/进行中/受阻/完成）需要一行放得下四个，原先按三态写的
+   min-width: 88px 会折行，正好落进表单底部操作条的范围（实测 top 834 /
+   输入框 886）。这里只收窄最小宽度、不动字号与描边，四个仍等宽排在
+   「工作进度」左侧。取值统一在此处，4.2b 不再重复定义。 */
+.dr-status-group { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
 
 .dr-status-pill {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
     flex: 1 1 0;
-    min-width: 88px;
+    min-width: 64px;
     min-height: 36px;
-    padding: 0 10px;
+    padding: 0 8px;
     border: 1px solid var(--c-border-strong);
     border-radius: var(--r-full);
     background: var(--c-surface);
@@ -899,7 +906,7 @@
 }
 
 /* 移动端卡片模式下隐藏选择列：批量是桌面高频动作，卡片流里复选框反而占首行 */
-@media (max-width: 768px) {
+@media (max-width: 640px) {
     .dr-table .dr-check-col { display: none; }
     .dr-batch-bar { flex-direction: column; align-items: stretch; }
 }
@@ -922,12 +929,8 @@
 }
 .dr-status-pill[data-status="受阻"].is-active .dr-status-dot { background: var(--c-borrowed); }
 
-/* 4.2b 四态胶囊：两列栅格里一行放得下四个
-   原来的 min-width: 88px 是按三态写的，加态后会折行，正好落进表单底部
-   操作条的范围（实测 top 834 / 输入框 886）。这里只收窄最小宽度、不动字号
-   与描边，四个仍等宽排在「工作进度」左侧。 */
-.dr-status-group { gap: var(--sp-1); }
-.dr-status-group .dr-status-pill { min-width: 64px; padding: 0 8px; gap: 4px; }
+/* 4.2b 四态胶囊的窄宽与间距已并入 3.3 的 .dr-status-group / .dr-status-pill
+   （min-width 64px、padding 0 8px、gap 4px），此处不再重复定义。 */
 
 /* 4.3 工具栏分组线：不只靠间距分组，1px 竖线承担分区职责 */
 .dr-toolbar-sep {
@@ -1009,12 +1012,11 @@
     .dr-kpi-line { order: 3; }
 }
 
-/* 4.6 视图面板：hidden 必须压过 board/calendar 自己的 display */
-.dr-view-pane[hidden] { display: none !important; }
-
-/* 分页条只属于列表：切到看板 / 日历整条隐掉，卡片和网格没有「页」 */
-.dr-pager[hidden] { display: none !important; }
-/* 老模板没有包裹层时，JS 会直接挂 hidden 到 .pagination-info 上，这里兜住它的 display */
+/* 4.6 视图面板：hidden 必须压过 board/calendar 自己的 display。
+   三条规则合并为一条：分页条只属于列表（切到看板 / 日历整条隐掉），
+   老模板没有包裹层时 JS 直接把 hidden 挂到 .pagination-info 上。 */
+.dr-view-pane[hidden],
+.dr-pager[hidden],
 .pagination-info[hidden] { display: none !important; }
 
 .dr-view-note {
@@ -1396,10 +1398,12 @@
     font-size: var(--fs-xs);
 }
 
-.dr-board__pop-input:focus {
+/* 焦点环必须用 --c-primary-ring：--c-primary-subtle 是浅色淡底，
+   深色主题下几乎不可见 */
+.dr-board__pop-input:focus-visible {
     outline: none;
     border-color: var(--c-primary);
-    box-shadow: 0 0 0 2px var(--c-primary-subtle);
+    box-shadow: 0 0 0 2px var(--c-primary-ring);
 }
 
 .dr-board__pop-submit {
@@ -1415,6 +1419,12 @@
 }
 
 .dr-board__pop-submit:hover { background: var(--c-primary-hover); border-color: var(--c-primary-hover); }
+
+/* 焦点环统一走 :focus-visible：鼠标点击时不显示，键盘 Tab 时出现 */
+.dr-board__pop-submit:focus-visible {
+    outline: 2px solid var(--c-primary);
+    outline-offset: 2px;
+}
 
 /* 4.8 日历：周一开头，单元格留最小高度便于扫读；条目按状态色只着左边线，
    不铺底色——一个月里几十个色块会盖掉日期本身。 */
@@ -1438,6 +1448,7 @@
 }
 
 .dr-cal__nav:hover { border-color: var(--c-primary); color: var(--c-primary); }
+.dr-cal__nav:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 1px; }
 
 .dr-cal__title {
     font-size: var(--fs-sm);
@@ -1570,12 +1581,24 @@
     .dr-board__grid--done { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 768px) {
+/* 平板档（960px）：本文件原先同时存在 640 / 768 / 900 三套断点，
+   现统一为「640px 手机档 + 960px 平板档」两档：
+   - ≤640px：表格转卡片（见下文 4.10 手机档）；
+   - 641–960px：平板档，看板与日历按平板布局退让。
+   原来 max-width:768px 的这组规则上移到 960px 一档。 */
+@media (max-width: 960px) {
     .dr-board__grid,
     .dr-board__grid--done { grid-template-columns: minmax(0, 1fr); }
     .dr-board__toolbar { flex-wrap: wrap; }
     .dr-toolbar-sep { display: none; }
     .dr-cal__cell { min-height: 56px; }
+
+    /* 子任务行原先定死 96px（进度条列）与 40px（百分比列）：
+       641–960px 之间这两列会把标题挤成省略号，这里解除固定列宽，
+       让进度条列与标题列一起按剩余空间分配。 */
+    .dr-subtask-row { grid-template-columns: 32px minmax(0, 1fr) auto minmax(0, 1fr) auto auto; }
+    .dr-subtask-row__track { min-width: 48px; }
+    .dr-subtask-row b { min-width: 34px; }
 }
 
 /* 统计条四条数字在 320/360px 下实测 353px 宽（工具栏可用宽度约 296px），
@@ -1601,10 +1624,12 @@
    保证每条至少显示完整时刻，而不是半截数字。 */
 @media (max-width: 480px) {
     .dr-cal__cell { min-height: 64px; padding: 3px 2px; }
-    .dr-cal__chip { min-height: 20px; padding: 1px 2px; gap: 0; font-size: 10px; line-height: 18px; }
-    .dr-cal__chip-time { font-size: 10px; letter-spacing: -0.02em; }
+    /* 字号下限：屏幕 UI 一律不小于 12px（--fs-xs），月历格子改为横向压缩
+       时刻文字的 letter-spacing 来腾出宽度，不再靠缩小字号。 */
+    .dr-cal__chip { min-height: 20px; padding: 1px 2px; gap: 0; font-size: 12px; line-height: 18px; }
+    .dr-cal__chip-time { font-size: 12px; letter-spacing: -0.04em; }
     .dr-cal__chip-text { display: none; }
-    .dr-cal__more { font-size: 10px; }
+    .dr-cal__more { font-size: 12px; }
 }
 
 /* ============================================================================
@@ -1755,6 +1780,7 @@
 }
 .dr-inline-form > summary::-webkit-details-marker { display: none; }
 .dr-inline-form > summary:hover { text-decoration: underline; }
+.dr-inline-form > summary:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; border-radius: var(--r-xs); }
 .dr-inline-form[open] > summary { font-weight: 600; }
 .dr-inline-form form { padding-top: var(--sp-3); }
 .dr-inline-form__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
@@ -1820,6 +1846,7 @@
 }
 .dr-quick-progress__item { display: inline-flex; margin: 0; }
 .dr-quick-progress__btn { flex: 0 0 auto; min-width: 0; min-height: 26px; padding: 0 var(--sp-2); font-size: var(--fs-xs); }
+.dr-quick-progress__btn:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
 
 /* 5.6 窄屏退让：先折行，后缩列；不允许任何新增区块横向顶出视口 */
 @media (max-width: 900px) {
@@ -1839,6 +1866,60 @@
     .dr-subtask-editor__row > input:not([type="hidden"]),
     .dr-subtask-editor__row > select { grid-column: 1 / -1; }
     .dr-subtask-editor__row > button { grid-column: 2; grid-row: 1; }
+}
+
+/* ============================================================================
+   打印样式：屏幕上才有的交互元素（看板、月历、批量操作条、分页、视图切换）
+   在纸上没有意义，打印时一律隐藏；表格底色必须显式保留，
+   否则浏览器默认不打印背景色，状态徽章/进度条会变成空白。
+   ========================================================================== */
+@media print {
+    /* 屏幕态交互元素 */
+    .dr-board,
+    .dr-calendar,
+    .dr-batch-bar,
+    .dr-pager,
+    .dr-view-tabs,
+    .dr-toolbar-sep,
+    .dr-board__pop,
+    .dr-inline-form,
+    .dr-board__actions,
+    .dr-quick-complete {
+        display: none !important;
+    }
+
+    /* 表格底色/边框在纸上必须保留 */
+    .dr-table,
+    .dr-table thead,
+    .dr-table tbody,
+    .dr-table tr,
+    .dr-table th,
+    .dr-table td,
+    .dr-status-pill,
+    .mini-progress,
+    .mini-progress-fill {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    /* 表格不被卡片化规则打断 */
+    .dr-table { display: table !important; width: 100% !important; }
+    .dr-table td { display: table-cell !important; }
+    .dr-table th { display: table-cell !important; }
+}
+
+/* 降低动效偏好：动画/过渡时长归零，滚动行为恢复为自动。 */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .001ms !important;
+        animation-delay: 0ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        transition-delay: 0ms !important;
+        scroll-behavior: auto !important;
+    }
 }
 
 /* 完成态编辑表单：状态、进度与子任务被锁定，只留一句说明。 */

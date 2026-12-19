@@ -99,6 +99,12 @@
         border: 1px solid var(--c-border);
         text-align: left;
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .weekly-stat-card { flex-wrap: wrap; }
+    .weekly-report-head { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

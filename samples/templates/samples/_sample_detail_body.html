@@ -83,7 +83,8 @@
     .table-audit th:nth-child(6) { width: 11%; }
     .table-audit th:nth-child(7) { width: 18%; }
     .record-card .table thead th { background: var(--c-surface); color: var(--c-text); font-weight: 600; font-size: 0.82rem; border-bottom: 2px solid var(--c-border); padding: 10px 8px; white-space: nowrap; }
-    .record-card .table td { padding: 12px 8px; border-bottom: 1px solid var(--c-border); vertical-align: middle; }
+    .record-card .table td { padding: 12px 8px; border-bottom: 1px solid var(--c-border); vertical-align: middle;
+        white-space: nowrap; }
     .record-card .table tbody tr:hover { background: var(--c-surface-sunken); }
     .round-main { font-weight: 600; color: var(--c-text); }
     .round-sub { font-size: 0.75rem; color: var(--c-text-secondary); margin-top: 2px; }
@@ -153,6 +154,31 @@
     #formModalBody .detail-left { position: static; }
     #formModal.form-modal { width: 1100px; max-width: 95vw; }
     #formModalBody { max-height: 82vh; overflow-y: auto; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 网格轨道统一用 minmax(0, 1fr)：1fr 的自动最小尺寸等于子项 min-content，
+       会被长文件名 / 文件选择控件等最宽子项撑开，窄屏下导致整列溢出视口。 */
+    .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) {
+    /* 网格轨道统一用 minmax(0, 1fr)：1fr 的自动最小尺寸等于子项 min-content，
+       会被长文件名 / 文件选择控件等最宽子项撑开，窄屏下导致整列溢出视口。 */
+    .info-grid { grid-template-columns: 1fr; }
+    /* 步骤条 */
+    .step-bar { flex-wrap: wrap; }
+    .step-item { flex-wrap: wrap; }
+    .step-dot { flex-wrap: wrap; }
+    .step-label { white-space: normal; }
+}
+
+    /* 终止按钮：行内 style 用了 !important（受限于不改 HTML 无法移除），
+       此处补齐边框/圆角/内边距，保证 .btn-transparent 的按钮外观不被内联样式打散。 */
+    .head-actions a.btn-transparent {
+        border-style: solid;
+        border-width: 1px;
+        border-radius: var(--r-sm);
+    }
 </style>
 
 {% if sample.is_deleted %}

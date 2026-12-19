@@ -145,6 +145,17 @@
     .diff-arrow { color: var(--c-text-tertiary); margin: 0 0.25rem; }
     .diff-new { color: var(--c-success); word-break: break-all; }
     .diff-empty { color: var(--c-text-tertiary); }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 模板特定样式：表格宽度/单元格内边距覆盖、筛选下拉、空状态、操作徽章、摘要单元格 */
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 模板特定样式：表格宽度/单元格内边距覆盖、筛选下拉、空状态、操作徽章、摘要单元格 */
+    .table { min-width: 640px; }
+    .summary-cell { white-space: normal; }
+}
 </style>
 {% endblock %}
 

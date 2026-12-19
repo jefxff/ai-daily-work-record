@@ -210,5 +210,12 @@
     .anomaly-table th:nth-child(1) { width: 40%; }  /* 操作人 */
     .anomaly-table th:nth-child(2) { width: 30%; }  /* 小时 / 日期 */
     .anomaly-table th:nth-child(3) { width: 30%; }  /* 条数 / 删除条数 / 导出次数 */
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .anomaly-window-label { white-space: normal; }
+    .anomaly-window-label { flex-wrap: wrap; }
+    .anomaly-section-head { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}

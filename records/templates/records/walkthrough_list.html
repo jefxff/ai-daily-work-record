@@ -20,6 +20,15 @@
     .table td { font-variant-numeric: tabular-nums; }
     .att-count { display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; color: var(--c-text-secondary); }
     .att-count b { font-weight: 600; color: var(--c-primary-active); }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    .table { min-width: 640px; }
+    .att-count { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

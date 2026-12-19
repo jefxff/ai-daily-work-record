@@ -188,5 +188,13 @@
     }
     .trend-count { font-size: 0.75rem; color: var(--c-text-tertiary); }
     .trend-day { font-size: 0.75rem; color: var(--c-text-tertiary); }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .report-toolbar-label { white-space: normal; }
+    .report-toolbar-label { flex-wrap: wrap; }
+    .report-trend { flex-wrap: wrap; }
+    .trend-bar-wrap { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}

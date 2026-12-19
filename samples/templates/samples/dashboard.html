@@ -8,7 +8,7 @@
     /* ===== 筛选区 ===== */
     .dash-toolbar { background: var(--c-surface); border-radius: 8px; box-shadow: var(--sh-card); padding: 0.9rem 1.25rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
     .range-tabs { display: flex; gap: 0.25rem; background: var(--c-surface-sunken); border-radius: 8px; padding: 3px; flex-wrap: wrap; }
-    .range-tab { border: none; background: transparent; color: var(--c-text-secondary); border-radius: 6px; padding: 5px 16px; font-size: 0.85rem; cursor: pointer; text-decoration: none; transition: all 0.2s ease; }
+    .range-tab { border: none; background: transparent; color: var(--c-text-secondary); border-radius: 6px; padding: 5px 16px; font-size: 0.85rem; cursor: pointer; text-decoration: none; transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, transform 0.2s ease; }
     .range-tab:hover { color: var(--c-primary); }
     .range-tab.active { background: var(--c-surface); color: var(--c-primary); font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
     .custom-range { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
@@ -81,6 +81,33 @@
     .supplier-track { flex: 1; height: 12px; background: var(--c-surface-sunken); border-radius: 6px; overflow: hidden; }
     .supplier-fill { height: 100%; background: linear-gradient(90deg, var(--c-primary-hover), var(--c-primary)); border-radius: 6px; transition: width 0.5s ease; }
     .supplier-num { width: 40px; font-size: 0.85rem; color: var(--c-text); font-weight: 700; text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* ===== KPI 卡片 ===== */
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) {
+    /* ===== KPI 卡片 ===== */
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi-head { flex-wrap: wrap; }
+    .kpi-icon { flex-wrap: wrap; }
+    .board-head { flex-wrap: wrap; }
+    .board-title { flex-wrap: wrap; }
+    /* 月度趋势柱状图 */
+    .month-chart { flex-wrap: wrap; }
+    .month-col { flex-wrap: wrap; }
+    .month-label { white-space: normal; }
+    /* 状态分布 */
+    .status-dist { flex-wrap: wrap; }
+    .status-row { flex-wrap: wrap; }
+    /* 供应商 Top10 */
+    .supplier-list { flex-wrap: wrap; }
+    .supplier-row { flex-wrap: wrap; }
+    .supplier-rank { flex-wrap: wrap; }
+    .supplier-name { width: 100%; max-width: 100%; }
+    .supplier-name { white-space: normal; }
+}
 </style>
 {% endblock %}
 

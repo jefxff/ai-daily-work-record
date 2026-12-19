@@ -113,11 +113,13 @@ td.col-num {
 }
 
 /* —— 3.2 长文本列 ——
-   250px 是「两屏宽屏下仍能读到 20+ 汉字、又不把表格撑爆」的经验值。
-   title 属性由模板显式给出（{{ 变量 }}），或用 table-tools.js 的自动补全。 */
+   截断宽度统一引用 --cell-truncate-max（tokens.css），与 components.css
+   的 .table-sticky 单元格 / .is-clipped 同源，避免两套宽度（22em 与 250px）
+   在同一张表里同时生效。title 属性由模板显式给出（{{ 变量 }}），
+   或用 table-tools.js 的自动补全。 */
 .table-ledger td.col-truncate,
 td.col-truncate {
-    max-width: 250px;
+    max-width: var(--cell-truncate-max, 22em);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

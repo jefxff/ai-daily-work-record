@@ -350,4 +350,53 @@
     .ins-table,
     .ins-report-table { min-width: 0 !important; }
 }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 列宽与对齐（th:nth-child 百分比预算，合计 100%，与装修/制度/核价/每日记录同一套）：
+   旧版 colgroup px 定宽（合计 1200px）在宽屏被等比摊平，且表头沿用基线居中、
+   内容块级左对齐，整表头与数据错位半列宽。这里同时声明列宽与每列对齐：
+   文本列左对齐、保费列右对齐（数字按位比价）、连续性/操作居中。 */
+.ins-table { min-width: 768px; }
+    .ins-timeline-table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 「含 N 个一次性」原先没有样式，继承了 1.55rem 主数字字号与红色，
+   与「0」挤成「0+4一次性」并溢出单元格。改为卡片右上角的独立小徽标：
+   与主数字分行、等宽数字、中性色，不参与数字的阅读节奏。 */
+.ins-stat-sub { white-space: normal; }
+    .ins-toolbar .form-control { width: 100%; max-width: 100%; }
+    .ins-toolbar .btn-primary,
+.ins-toolbar .btn-transparent { white-space: normal; }
+    .ins-toolbar .btn-primary,
+.ins-toolbar .btn-transparent { flex-wrap: wrap; }
+    /* 列宽与对齐（th:nth-child 百分比预算，合计 100%，与装修/制度/核价/每日记录同一套）：
+   旧版 colgroup px 定宽（合计 1200px）在宽屏被等比摊平，且表头沿用基线居中、
+   内容块级左对齐，整表头与数据错位半列宽。这里同时声明列宽与每列对齐：
+   文本列左对齐、保费列右对齐（数字按位比价）、连续性/操作居中。 */
+.ins-table { min-width: 640px; }
+    /* 操作 */
+
+/* 标的主标识：单行 + title 全文；险种 chip 移到第二行，不再与主标识抢宽度 */
+.ins-subject-link { white-space: normal; }
+    /* 连续性：文字 + 颜色同时表达，不只靠色块 */
+.ins-cont { white-space: normal; }
+    /* 连续性：文字 + 颜色同时表达，不只靠色块 */
+.ins-cont { flex-wrap: wrap; }
+    .ins-timeline-table { min-width: 640px; }
+    .ins-table td { white-space: normal; }
+    .ins-table td.col-actions { white-space: normal; }
+    .ins-detail-meta { flex-wrap: wrap; }
+    .ins-detail-item { flex-wrap: wrap; }
+    .ins-section-head { flex-wrap: wrap; }
+}
+
+    @media screen and (max-width: 640px) {
+        /* 宽表在窄屏解除固定列宽，允许单元格换行；横向滚动由外层 .table-container 承担 */
+        .ins-table { min-width: 0 !important; }
+        .ins-timeline-table { min-width: 0 !important; }
+        .ins-table td, .ins-table th,
+        .ins-timeline-table td, .ins-timeline-table th { white-space: normal; }
+        .ins-table td { overflow: visible; }
+    }
 </style>

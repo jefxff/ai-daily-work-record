@@ -26,7 +26,7 @@
     </div>
     <div class="table-container">
         <!-- 表格 -->
-        <div class="table-responsive">
+        <div class="table-responsive" data-wide-table="1">
             <div class="hidden-cols-hint">窄屏已隐藏 1 个次要列；需要逐列比对时请横屏或改用桌面端。</div><table class="table-ledger table--cards table table-sticky table--fixed">
                 <thead>
                     <tr>
@@ -101,13 +101,29 @@
         color: var(--c-primary-hover);
         text-decoration: underline;
         font-weight: 600;
-        transition: all 0.3s ease;
+        transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
     }
 
     .table td a.regulation-link:hover {
         color: var(--c-primary);
         text-decoration: none;
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 不设宽度下限时窄屏会把「出文日期」挤成两行、操作列三个图标竖排（行高 125px）；
+       日期/编号不换行，列放不下就交给表格横向滚动。 */
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 出文日期（2026-09-12 不换行需 103px） */
+    .table--fixed th:nth-child(3) { width: 100%; max-width: 100%; }
+    /* 不设宽度下限时窄屏会把「出文日期」挤成两行、操作列三个图标竖排（行高 125px）；
+       日期/编号不换行，列放不下就交给表格横向滚动。 */
+    .table { min-width: 640px; }
+    .table tbody td[data-label="出文日期"],
+    .table tbody td[data-label="文件编号"] { white-space: normal; }
+}
 </style>
 {% endblock %}
 

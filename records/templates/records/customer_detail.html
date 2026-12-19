@@ -691,5 +691,32 @@
     @media (prefers-reduced-motion: reduce) {
         .cc-page > * { animation: none; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    /* ==========================================================================
+       客诉详情 · 卷宗版式（页面作用域 .cc-page，全部使用设计令牌）
+       ========================================================================== */
+    .cc-page { flex-wrap: wrap; }
+    .dc-overline { flex-wrap: wrap; }
+    .dc-hero-side { flex-wrap: wrap; }
+    .dc-main, .dc-rail { flex-wrap: wrap; }
+    /* —— 分节标题：编号 + 标题 + 细线 —— */
+    .dc-sec-head { flex-wrap: wrap; }
+    .dc-sec-head h2 { white-space: normal; }
+    /* —— 关键事实：标签在上、值在下，3 / 2 / 1 列响应式 —— */
+    .dc-facts { grid-template-columns: 1fr; }
+    /* —— 长文本：公文式左标签栏 + 正文（高度比上下堆叠更紧凑） —— */
+    .dc-doc { flex-wrap: wrap; }
+    /* —— 处理进程：通栏横向步骤条 —— */
+    .dc-flow { flex-wrap: wrap; }
+    .dc-flow-step { flex-wrap: wrap; }
+    .dc-step-dot { flex-wrap: wrap; }
+    .dc-flow-meta { white-space: normal; }
+    /* —— 同客户其他客诉：紧凑行列表 —— */
+    .dc-more-list { flex-wrap: wrap; }
+    .dc-more-desc { white-space: normal; }
+    .dc-more-arrow { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}

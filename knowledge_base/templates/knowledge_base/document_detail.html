@@ -824,6 +824,30 @@
     .kb-copy-md { flex: 1 1 100%; justify-content: center; }
     .kb-doc-actions .btn-transparent, .kb-doc-actions .btn-primary { flex: 1 1 auto; }
 }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .kb-related-list { flex-wrap: wrap; }
+    .kb-doc-meta-text { flex-wrap: wrap; }
+    .kb-view-switch { flex-wrap: wrap; }
+    .kb-view-tab { flex-wrap: wrap; }
+    /* 复制 Markdown：轻量幽灵按钮，与分段控件同一行（导图右侧） */
+.kb-copy-md { flex-wrap: wrap; }
+    .markdown-content th { white-space: normal; }
+    /* ════════════ 每日记录沉淀（阅读视图按天分组，UI 反馈 #4） ════════════ */
+/* 同一天一个日期大标题，当天内容用无序列表展示 */
+.kb-sync-days { flex-wrap: wrap; }
+    .kb-sync-day-list { flex-wrap: wrap; }
+    .kb-sync-day-list li { flex-wrap: wrap; }
+    .kb-outline-row { flex-wrap: wrap; }
+    .kb-caret { flex-wrap: wrap; }
+    .kb-node-type { flex-wrap: wrap; }
+    .kb-outline-due { white-space: normal; }
+    /* 工具条 */
+.kb-mm-toolbar { flex-wrap: wrap; }
+    .kb-mm-tool { flex-wrap: wrap; }
+    .kb-mm-zoom-group { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

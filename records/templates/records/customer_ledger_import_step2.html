@@ -88,12 +88,17 @@
 <style>
     .import-summary { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0; }
     .badge { padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
-    .badge-create { background: #e7f7ed; color: #1a7f45; }
-    .badge-update { background: #fff4e5; color: #a15c00; }
-    .badge-skip { background: #eef1f5; color: #556; }
-    .badge-error { background: #fdeaea; color: #b42318; }
+    .badge-create { background: var(--c-success-bg); color: var(--c-success); }
+    .badge-update { background: var(--c-warning-bg); color: var(--c-warning); }
+    .badge-skip { background: var(--c-surface-sunken); color: #556; }
+    .badge-error { background: var(--c-danger-bg); color: var(--c-danger); }
     .changes-cell { max-width: 520px; white-space: normal !important; }
     .change-chip { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 6px; background: var(--c-surface-sunken); border-radius: 4px; font-size: 12px; }
     .import-confirm { margin: 1.5rem 0 2rem; display: flex; gap: 0.75rem; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .import-confirm { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}

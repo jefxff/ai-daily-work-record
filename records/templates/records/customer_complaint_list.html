@@ -104,7 +104,7 @@
     </div>
     <div class="table-container">
         <!-- 表格 -->
-        <div class="table-responsive">
+        <div class="table-responsive" data-wide-table="1">
             <table class="table-ledger table--cards table table-sticky table--fixed">
                 <thead>
                     <tr>
@@ -265,6 +265,18 @@
     .table--fixed th:nth-child(8) { width: 9%; }
     .table--fixed th:nth-child(9) { width: 13%; }
     .col-expand { text-align: center; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 列预算（合计 100%）：19 列合并为 9 列后的固定布局宽度。
+       最小宽度 1080px —— 低于此值（平板竖屏）仍允许横向滚动，不再把每一列压成几个字。 */
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 列预算（合计 100%）：19 列合并为 9 列后的固定布局宽度。
+       最小宽度 1080px —— 低于此值（平板竖屏）仍允许横向滚动，不再把每一列压成几个字。 */
+    .table { min-width: 640px; }
+}
 </style>
 {% endblock %}
 

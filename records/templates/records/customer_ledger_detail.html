@@ -473,5 +473,27 @@
         .lgd-tl-head { flex-direction: column; align-items: flex-start; }
         .lgd-tl-time { margin-left: 0; }
     }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    .lgd-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    /* —— 信用与账期：四张等规格 KPI 卡 —— */
+    .lgd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 640px) {
+    .lgd-avatar { flex-wrap: wrap; }
+    .lgd-tag { white-space: normal; }
+    .lgd-facts { grid-template-columns: 1fr; }
+    .lgd-fact { flex-wrap: wrap; }
+    /* —— 信用与账期：四张等规格 KPI 卡 —— */
+    .lgd-kpis { grid-template-columns: 1fr; }
+    .lgd-kpi { flex-wrap: wrap; }
+    .lgd-kpi-label { flex-wrap: wrap; }
+    /* —— 卡片标题与正文 —— */
+    .lgd-card-head { flex-wrap: wrap; }
+    .lgd-fields { grid-template-columns: 1fr; }
+    /* —— 汇总附件 —— */
+    .lgd-attach { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}

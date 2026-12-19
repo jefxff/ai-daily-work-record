@@ -97,7 +97,7 @@
     </div>
     <div class="table-container">
         <!-- 表格 -->
-        <div class="table-responsive">
+        <div class="table-responsive" data-wide-table="1">
             <table class="table-ledger table--cards table table-sticky table--fixed">
                 <thead>
                     <tr>
@@ -186,6 +186,16 @@
     .table--fixed th:nth-child(9)  { width: 5%; }
     .table--fixed th:nth-child(10) { width: 12%; }
     .table td { font-variant-numeric: tabular-nums; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 960px) {
+    /* 列预算（合计 100%）：固定布局；公司名称 / 标题 / 单号为长串，单行省略。 */
+    .table { min-width: 768px; }
+}
+@media screen and (max-width: 640px) {
+    /* 列预算（合计 100%）：固定布局；公司名称 / 标题 / 单号为长串，单行省略。 */
+    .table { min-width: 640px; }
+}
 </style>
 {% endblock %}
 

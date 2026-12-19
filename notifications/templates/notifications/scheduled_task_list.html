@@ -35,6 +35,20 @@
     }
     .sched-config-check { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; color: var(--c-text); }
     .sched-config-footer { padding: 0.875rem 1.25rem; border-top: 1px solid var(--c-border); display: flex; gap: 0.75rem; justify-content: flex-end; background: var(--c-surface-sunken); border-radius: 0 0 8px 8px; flex-shrink: 0; }
+
+    /* 窄屏适配：解除固定宽度与 nowrap，改为可换行/可横滚 */
+@media screen and (max-width: 640px) {
+    .sched-header h3 { flex-wrap: wrap; }
+    .sched-table th { white-space: normal; }
+    .sched-actions { white-space: normal; }
+    .sched-actions { flex-wrap: wrap; }
+    .sched-config-backdrop.show { flex-wrap: wrap; }
+    .sched-config-modal { width: 100%; max-width: 100%; }
+    .sched-config-modal { flex-wrap: wrap; }
+    .sched-config-header { flex-wrap: wrap; }
+    .sched-config-check { flex-wrap: wrap; }
+    .sched-config-footer { flex-wrap: wrap; }
+}
 </style>
 {% endblock %}
 

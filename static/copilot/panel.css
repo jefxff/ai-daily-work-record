@@ -1,8 +1,12 @@
 /* AI 助手面板：颜色全部取自 tokens.css，明暗主题自适应 */
 .copilot-fab {
     position: fixed;
+    /* 安全区：刘海屏/手势条下面不能被压住；
+       env() 在不支持的浏览器上整条声明被丢弃，因此先给普通值再覆盖。 */
     right: 24px;
+    right: max(24px, env(safe-area-inset-right, 0px));
     bottom: 24px;
+    bottom: max(24px, env(safe-area-inset-bottom, 0px));
     width: 48px;
     height: 48px;
     border-radius: 50%;
@@ -14,15 +18,21 @@
     justify-content: center;
     box-shadow: 0 6px 18px rgba(9, 109, 217, .28);
     cursor: pointer;
-    z-index: var(--z-dropdown, 50);
+    /* 必须高于面板本体（--z-panel 55），否则面板打开后悬浮按钮被盖住无法关闭。
+       用 --z-panel-pinned（58），不写裸数字。 */
+    z-index: var(--z-panel-pinned, 58);
 }
 .copilot-fab:hover { background: var(--c-primary-hover, #1890ff); }
 .copilot-fab:focus-visible { outline: 2px solid var(--c-primary-ring, #91caff); outline-offset: 2px; }
 
 .copilot-panel {
     position: fixed;
+    /* 安全区：与 FAB 同一套 env() 回退 */
     right: 24px;
+    right: max(24px, env(safe-area-inset-right, 0px));
     bottom: 84px;
+    bottom: max(84px, calc(env(safe-area-inset-bottom, 0px) + 60px));
+    box-sizing: border-box;
     /* 默认就按"能看清表格"给：400×560 在 27 寸屏上只够读三行列表，
        回答里一出表格就得横向滚。宽高都可由右下角把手拖动覆盖。 */
     width: var(--copilot-w, min(560px, calc(100vw - 32px)));
@@ -52,7 +62,7 @@
     cursor: nwse-resize;
     touch-action: none;
     z-index: 3;
-    color: var(--c-text-quaternary, #a0a7b4);
+    color: var(--c-text-tertiary, #626a77);
     display: flex;
     align-items: flex-end;
     justify-content: flex-end;
@@ -120,13 +130,17 @@ body.copilot-dragging {
 }
 .copilot-header:hover .copilot-grip { opacity: .9; }
 .copilot-panel.is-locked .copilot-grip { opacity: .25; }
+/* 徽章：原先在本文件里定义了两处（此处与下方 .copilot-chatmode 之后），
+   取值互相冲突（padding/border/color 不同）。已合并为一处：
+   保留描边 + 12px 字号 + 圆角，取下方那套更宽松的 padding 与主色文字。 */
 .copilot-badge {
     font-size: 12px;
     font-weight: 500;
-    padding: 1px 6px;
+    line-height: 1.4;
+    padding: 2px 8px;
     border-radius: 10px;
     background: var(--c-primary-subtle, #e6f7ff);
-    color: var(--c-primary-active, #0050b3);
+    color: var(--c-primary, #096dd9);
     border: 1px solid var(--c-primary-ring, #91caff);
 }
 .copilot-badge.is-cloud {
@@ -177,23 +191,21 @@ body.copilot-dragging {
     color: var(--c-success, #52c41a);
 }
 .copilot-chatmode.is-free:hover {
+    /* 纯色兜底：color-mix 在老浏览器里整条声明失效，
+       没有兜底就会退回默认透明底，hover 反馈完全消失。 */
+    background: var(--c-success-bg, #f6ffed);
     background: color-mix(in srgb, var(--c-success, #52c41a) 15%, transparent);
 }
 .copilot-chatmode.is-business {
     background: var(--c-primary-subtle, #e6f7ff);
     color: var(--c-primary-active, #0050b3);
 }
-.copilot-badge {
-    font-size: 12px;
-    padding: 2px 8px;
-    border-radius: 10px;
-    background: var(--c-primary-subtle, #e6f7ff);
-    color: var(--c-primary, #1677ff);
-    line-height: 1.4;
-}
 
 .copilot-log {
     flex: 1;
+    /* min-height:0：flex 子项默认 min-height:auto，长回答会把日志区撑破面板高度，
+       导致内部滚动失效。 */
+    min-height: 0;
     overflow-y: auto;
     padding: 16px 18px;
     display: flex;
@@ -253,7 +265,7 @@ body.copilot-dragging {
 .copilot-md ul, .copilot-md ol { margin: 6px 0 10px; padding-left: 20px; }
 .copilot-md li { margin-bottom: 4px; }
 .copilot-md li:last-child { margin-bottom: 0; }
-.copilot-md li::marker { color: var(--c-text-quaternary, #a0a7b4); }
+.copilot-md li::marker { color: var(--c-text-tertiary, #626a77); }
 .copilot-md h1, .copilot-md h2, .copilot-md h3, .copilot-md h4 {
     margin: 14px 0 8px;
     font-weight: 600;
@@ -334,7 +346,9 @@ body.copilot-dragging {
     border-bottom: 1px solid var(--c-border, #e4e7ec);
 }
 .copilot-md tbody tr:last-child td { border-bottom: 0; }
-.copilot-md tbody tr:nth-child(even) td { background: rgba(0, 0, 0, .018); }
+/* 斑马纹：原为硬编码 rgba(0,0,0,.018)，深色主题下几乎不可见；
+   改用 --c-surface-sunken（令牌化的浅底/深底），明暗主题都可见。 */
+.copilot-md tbody tr:nth-child(even) td { background: var(--c-surface-sunken, #f7f8fa); }
 .copilot-md tbody tr:hover td { background: var(--c-primary-subtle, #e6f7ff); }
 /* 第一列多是名称/分类，别让它吃掉整张表 */
 .copilot-md td:first-child { max-width: 42%; }
@@ -393,6 +407,8 @@ body.copilot-dragging {
 }
 .copilot-form textarea {
     flex: 1;
+    /* min-width:0：flex 子项默认 min-width:auto，窄面板下输入框会撑破面板。 */
+    min-width: 0;
     resize: none;
     font-size: 14px;
     line-height: 1.5;
@@ -416,12 +432,19 @@ body.copilot-dragging {
 }
 .copilot-send:disabled { opacity: .55; cursor: not-allowed; }
 .copilot-hint { padding: 0 18px 10px; font-size: 12px; color: var(--c-text-tertiary, #626a77); min-height: 16px; line-height: 1.7; max-height: 5.1em; overflow-y: auto; }
+/* 视觉隐藏（仅供读屏器）：改用标准的 clip-path + 1px 尺寸写法，
+   老式 clip: rect(0 0 0 0) 已不推荐。 */
 .copilot-sr {
     position: absolute;
-    width: 1px; height: 1px;
-    padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0 0 0 0);
-    white-space: nowrap; border: 0;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
 }
 
 /* ---------- 回答底部操作条（复制 / 有用 / 没用） ----------
@@ -498,6 +521,9 @@ body.copilot-dragging {
    让面板突然变大变小。 */
 .copilot-history {
     position: absolute;
+    /* 44px = 本面板标题栏（.copilot-header）的高度，抽屉从标题栏下沿开始。
+       面板标题栏高度与站点的 --h-topbar(56px) 无关，tokens.css 里没有对应令牌，
+       故此处保留设计值，仅加注释说明来源。 */
     top: 44px;
     left: 0;
     right: 0;
@@ -577,7 +603,7 @@ body.copilot-dragging {
     color: var(--c-primary, #096dd9);
 }
 .copilot-history-op.is-danger:hover {
-    background: rgba(207, 19, 34, .08);
+    background: var(--c-danger-bg, #fdeaea);
     color: var(--c-danger, #cf1322);
 }
 .copilot-history-foot {
@@ -598,6 +624,9 @@ body.copilot-dragging {
         bottom: 0;
         width: auto;
         max-width: none;
+        /* 顺序不能反：100dvh 必须写在 100vh 之后，
+           否则后写的 100vh 会覆盖掉 100dvh（移动端地址栏收起时高度不对）。
+           不支持 dvh 的浏览器用 100vh 兜底。 */
         height: 100vh;
         height: 100dvh;
         max-height: none;
@@ -609,10 +638,13 @@ body.copilot-dragging {
     .copilot-resize { display: none; }
     /* 小屏缩到 44px（同时满足触控目标），减少遮挡卡片正文的面积 */
     .copilot-fab { right: 12px; bottom: 12px; width: 44px; height: 44px; }
-    /* 列表底部留出空间，最后一张卡片不再被悬浮按钮压住 */
-    .table-container:has(.table--cards) { padding-bottom: 56px; }
+    /* 列表底部留出空间，最后一张卡片不再被悬浮按钮压住。
+       56px = 站点顶部栏高度（tokens.css 的 --h-topbar），此处直接引用该令牌。 */
+    .table-container:has(.table--cards) { padding-bottom: var(--h-topbar, 56px); }
     .copilot-iconbtn { width: 40px; height: 40px; }
     .copilot-header { padding: 6px 10px; }
+    /* 52px = 窄屏下 .copilot-header 的实际高度（padding 6px + 40px 图标按钮），
+       与上面 44px 同样是面板自身标题栏高度，tokens.css 中无对应令牌，保留设计值。 */
     .copilot-history { top: 52px; }
     .copilot-log { padding: 12px 14px; gap: 14px; }
     .copilot-send { min-height: 40px; }
@@ -620,4 +652,28 @@ body.copilot-dragging {
     /* 触屏没有 hover：操作条常亮，否则用户永远看不到"有用/没用" */
     .copilot-actions { opacity: 1; }
     .copilot-history-op { opacity: 1; }
+}
+
+/* ---------- 动效偏好：prefers-reduced-motion ----------
+   app.css:1504 的全站兜底（时长归零 + !important）已经覆盖了面板内绝大多数
+   transition / animation，但它把 animation-duration 压到 0.001ms，
+   流式光标 ▍ 会以「每帧闪一下」的形式继续动——对动效敏感用户仍是干扰。
+   这里显式关掉闪烁与面板内过渡，并把光标改为静态实心，
+   保证「正在生成」这件事仍有可见指示，只是不再闪烁。 */
+@media (prefers-reduced-motion: reduce) {
+    .copilot-md.is-streaming::after {
+        animation: none !important;
+        opacity: 1;
+    }
+    .copilot-fab,
+    .copilot-panel,
+    .copilot-resize,
+    .copilot-iconbtn,
+    .copilot-act,
+    .copilot-chip,
+    .copilot-ref,
+    .copilot-history-item,
+    .copilot-history-op {
+        transition: none !important;
+    }
 }
