@@ -318,7 +318,7 @@
         <div class="card-header"><h5 class="mb-0">借阅记录</h5></div>
         <div class="card-body">
             <table class="table--cards table">
-                <thead><tr><th scope="col">借阅人</th><th scope="col">借阅时间</th><th scope="col">应还日期</th><th scope="col">实际归还</th><th scope="col">状态</th></tr></thead>
+                <thead><tr><th scope="col">借阅人</th><th scope="col">借阅时间</th><th scope="col">应还日期</th><th scope="col">实际归还</th><th scope="col">状态</th><th scope="col">备注</th></tr></thead>
                 <tbody>
                 {% for b in borrows %}
                 <tr>
@@ -332,9 +332,10 @@
                         <a href="{% url 'archive:borrow_return' b.pk %}" class="btn btn-sm btn-outline-success ms-1">归还</a>
                         {% endif %}
                     </td>
+                    <td data-label="备注">{{ b.remark|default:"—" }}</td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="5" class="text-center text-muted">暂无借阅记录</td></tr>
+                <tr><td colspan="6" class="text-center text-muted">暂无借阅记录</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
