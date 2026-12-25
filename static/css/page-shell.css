@@ -319,7 +319,7 @@ main.container .detail-card .content-section {
 }
 main.container .detail-card .content-section p {
   margin: 0;
-  max-width: var(--w-prose);
+  max-width: none;
   line-height: var(--lh-loose);
   color: var(--c-text-secondary);
 }
